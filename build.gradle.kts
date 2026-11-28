@@ -9,12 +9,19 @@ plugins {
     id("dev.kikugie.loom-back-compat") version "0.4.3" apply false
 }
 
-// Git runs the repository's own hooks (.githooks) once a clone's hooks path points there, which every build sees to.
+// Git runs the repository's own hooks (.githooks) once a clone's hooks path points there, which every build sees to,
+// unless the clone or the machine already names hooks of its own.
 if (rootDir.resolve(".git").exists()) {
-    providers.exec {
-        commandLine("git", "config", "core.hooksPath", ".githooks")
+    val hooksPath = providers.exec {
+        commandLine("git", "config", "core.hooksPath")
         isIgnoreExitValue = true
-    }.result.get()
+    }.standardOutput.asText.get()
+    if (hooksPath.isBlank()) {
+        providers.exec {
+            commandLine("git", "config", "core.hooksPath", ".githooks")
+            isIgnoreExitValue = true
+        }.result.get()
+    }
 }
 
 tasks.named<Wrapper>("wrapper") {
