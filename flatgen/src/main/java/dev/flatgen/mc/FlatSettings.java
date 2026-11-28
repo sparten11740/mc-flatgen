@@ -102,7 +102,7 @@ public final class FlatSettings {
         //? if >=1.21 {
         return result.getOrThrow();
         //?} else
-        /*return result.getOrThrow(false, message -> { throw new IllegalStateException(message); });*/
+        //return result.getOrThrow(false, message -> { throw new IllegalStateException(message); });
     }
 
     /** The game's ops for JSON that names registry entries of these registries. */

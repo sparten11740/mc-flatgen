@@ -27,6 +27,6 @@ public final class SystemFiles {
         *///?} else if >=1.21 {
         Util.getPlatform().openPath(folder);
         //?} else
-        /*Util.getPlatform().openFile(folder.toFile());*/
+        //Util.getPlatform().openFile(folder.toFile());
     }
 }

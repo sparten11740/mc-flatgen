@@ -29,7 +29,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 @GameTestHolder(Flatgen.MOD_ID)
 @PrefixGameTestTemplate(false)
 //?} else
-/*@EventBusSubscriber(modid = Flatgen.MOD_ID)*/
+//@EventBusSubscriber(modid = Flatgen.MOD_ID)
 public final class FlatgenGameTests {
     private FlatgenGameTests() {
     }
