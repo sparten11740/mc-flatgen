@@ -3,9 +3,11 @@ package dev.flatgen;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import com.sun.source.doctree.DocCommentTree;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.ConditionalExpressionTree;
 import com.sun.source.tree.DoWhileLoopTree;
 import com.sun.source.tree.EnhancedForLoopTree;
 import com.sun.source.tree.ForLoopTree;
@@ -14,11 +16,17 @@ import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.NewClassTree;
+import com.sun.source.tree.ParenthesizedTree;
+import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.TypeCastTree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.tree.WhileLoopTree;
 import com.sun.source.util.DocTrees;
 import com.sun.source.util.JavacTask;
+import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
+import com.sun.source.util.TreeScanner;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -50,6 +58,8 @@ class CodeStyleTest {
     private static final int DEEPEST_NESTING = 2;
     /** How a comment Stonecutter reads starts: a condition, or the end of one. */
     private static final List<String> STONECUTTER = List.of("//?", "/*?");
+    /** Stonecutter's ends of a condition, which switch nothing off after them. */
+    private static final List<String> CLOSINGS = List.of("//?}", "/*?}*/");
 
     private static final List<JavaSource> SOURCES =
             JavaSource.readAll(Path.of(System.getProperty("flatgen.project"), "src"));
@@ -123,10 +133,22 @@ class CodeStyleTest {
                 "    //? if fabric {",
                 "    /*int fabric;",
                 "    *///?}",
+                "    /* narrates what follows */",
+                "    //? if forge",
+                "    //int forge;",
                 "    int answer = 42; // the answer",
                 "    String text = \"// not a comment\";",
+                "",
+                "    void count(int count) {",
+                "        /** Adds one. */",
+                "        count++;",
+                "    }",
+                "    //? if neoforge {",
+                "    // narrates the code it switches",
+                "    int neoforge;",
+                "    //?}",
                 "}");
-        assertEquals(List.of(6), otherComments(source));
+        assertEquals(List.of(6, 9, 13, 17), otherComments(source));
     }
 
     @Test
@@ -172,10 +194,24 @@ class CodeStyleTest {
         JavaSource source = planted(
                 "/** Lambdas. */",
                 "class Planted {",
-                "    void run(java.util.List<String> names) {",
+                "    void run(java.util.List<String> names, boolean trim) {",
                 "        names.forEach(name -> {",
                 "            name.trim();",
                 "            name.strip();",
+                "        });",
+                "        names.forEach(name -> {",
+                "            if (trim) {",
+                "                name.trim();",
+                "                name.strip();",
+                "            }",
+                "        });",
+                "        names.forEach((java.util.function.Consumer<String>) name -> {",
+                "            name.trim();",
+                "            name.strip();",
+                "        });",
+                "        names.forEach(name -> name.trim());",
+                "        names.forEach(name -> {",
+                "            names.removeIf(other -> other.isEmpty());",
                 "        });",
                 "        Runnable kept = () -> {",
                 "            names.clear();",
@@ -183,7 +219,7 @@ class CodeStyleTest {
                 "        };",
                 "    }",
                 "}");
-        assertEquals(List.of(4), longLambdasInCalls(source));
+        assertEquals(List.of(4, 8, 14), longLambdasInCalls(source));
     }
 
     /** Fails listing every line of the sources that breaks the rule, as its file and line number. */
@@ -220,19 +256,17 @@ class CodeStyleTest {
         return indent.chars().allMatch(letter -> letter == ' ') && indent.length() % INDENT == 0;
     }
 
-    /**
-     * Comments other than javadoc and Stonecutter's own: its conditions, and the code it switched off, a block comment
-     * right after one of its conditions.
-     */
+    /** Comments other than Stonecutter's own and the javadoc that documents a declaration, as javac reads it. */
     private static List<Integer> otherComments(JavaSource source) {
+        List<Long> javadoc = javadocOfDeclarations(source);
         List<Integer> found = new ArrayList<>();
         String previous = "";
         int previousEnd = 0;
         for (Span comment : source.comments()) {
             String text = source.text().substring(comment.start(), comment.end());
-            boolean afterCondition = isStonecutter(previous)
-                    && source.text().substring(previousEnd, comment.start()).isBlank();
-            if (!text.startsWith("/**") && !isStonecutter(text) && !(text.startsWith("/*") && afterCondition)) {
+            String before = source.text().substring(previousEnd, comment.start()).isBlank() ? previous : "";
+            boolean documents = text.startsWith("/**") && javadoc.stream().anyMatch(comment::contains);
+            if (!documents && !isStonecutter(text) && !switchedOff(text, before)) {
                 found.add(source.lineAt(comment.start()));
             }
             previous = text;
@@ -243,6 +277,48 @@ class CodeStyleTest {
 
     private static boolean isStonecutter(String comment) {
         return STONECUTTER.stream().anyMatch(comment::startsWith);
+    }
+
+    /**
+     * Whether a comment is code Stonecutter switched off, given the comment right before it: a block comment after one
+     * of its conditions, or after a condition without a brace the line comment it writes for the one line switched.
+     */
+    private static boolean switchedOff(String comment, String before) {
+        boolean condition = isStonecutter(before) && !CLOSINGS.contains(before.strip());
+        boolean braceless = !before.replace("*/", "").strip().endsWith("{");
+        return condition && (comment.startsWith("/*") || (braceless && comment.startsWith("//")));
+    }
+
+    /** Where javac found the javadoc of each class, method and variable, as an offset inside the comment. */
+    private static List<Long> javadocOfDeclarations(JavaSource source) {
+        List<Long> found = new ArrayList<>();
+        new TreePathScanner<Void, Void>() {
+            @Override
+            public Void visitClass(ClassTree type, Void unused) {
+                note(getCurrentPath());
+                return super.visitClass(type, unused);
+            }
+
+            @Override
+            public Void visitMethod(MethodTree method, Void unused) {
+                note(getCurrentPath());
+                return super.visitMethod(method, unused);
+            }
+
+            @Override
+            public Void visitVariable(VariableTree variable, Void unused) {
+                note(getCurrentPath());
+                return super.visitVariable(variable, unused);
+            }
+
+            private void note(TreePath declaration) {
+                DocCommentTree javadoc = source.docs().getDocCommentTree(declaration);
+                if (javadoc != null) {
+                    found.add(source.docs().getSourcePositions().getStartPosition(source.unit(), javadoc, javadoc));
+                }
+            }
+        }.scan(source.unit(), null);
+        return found;
     }
 
     /** Named classes, interfaces, enums and records with no javadoc; anonymous classes need none. */
@@ -267,23 +343,48 @@ class CodeStyleTest {
         return found;
     }
 
-    /** Lambdas with a block of more than one statement handed straight to a method or constructor. */
+    /** Lambdas of more than one statement handed to a method or constructor. */
     private static List<Integer> longLambdasInCalls(JavaSource source) {
         List<Integer> found = new ArrayList<>();
         new TreePathScanner<Void, Void>() {
             @Override
             public Void visitLambdaExpression(LambdaExpressionTree lambda, Void unused) {
-                Tree parent = getCurrentPath().getParentPath().getLeaf();
-                boolean inCall = parent instanceof MethodInvocationTree || parent instanceof NewClassTree;
-                boolean severalStatements = lambda.getBody() instanceof BlockTree
-                        && ((BlockTree) lambda.getBody()).getStatements().size() > 1;
-                if (inCall && severalStatements) {
+                if (isHandedToCall(getCurrentPath()) && statementsIn(lambda.getBody()) > 1) {
                     found.add(source.lineOf(lambda));
                 }
                 return super.visitLambdaExpression(lambda, unused);
             }
         }.scan(source.unit(), null);
         return found;
+    }
+
+    /** Whether an expression is an argument of a call, if need be through brackets, a cast or a choice of two. */
+    private static boolean isHandedToCall(TreePath expression) {
+        TreePath path = expression.getParentPath();
+        while (path.getLeaf() instanceof ParenthesizedTree || path.getLeaf() instanceof TypeCastTree
+                || path.getLeaf() instanceof ConditionalExpressionTree) {
+            path = path.getParentPath();
+        }
+        return path.getLeaf() instanceof MethodInvocationTree || path.getLeaf() instanceof NewClassTree;
+    }
+
+    /** The statements in a lambda's body, inside its ifs, loops and tries too, but not those of a lambda in it. */
+    private static int statementsIn(Tree body) {
+        return new TreeScanner<Integer, Void>() {
+            @Override
+            public Integer scan(Tree tree, Void unused) {
+                if (tree instanceof LambdaExpressionTree || tree instanceof ClassTree) {
+                    return 0;
+                }
+                int own = tree instanceof StatementTree && !(tree instanceof BlockTree) ? 1 : 0;
+                return reduce(own, super.scan(tree, unused));
+            }
+
+            @Override
+            public Integer reduce(Integer first, Integer second) {
+                return (first == null ? 0 : first) + (second == null ? 0 : second);
+            }
+        }.scan(body, null);
     }
 
     private JavaSource planted(String... lines) {
@@ -445,5 +546,8 @@ class CodeStyleTest {
 
     /** Where something starts and ends in a source's text, as offsets. */
     private record Span(int start, int end) {
+        boolean contains(long offset) {
+            return start <= offset && offset < end;
+        }
     }
 }
