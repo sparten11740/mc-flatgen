@@ -155,6 +155,5 @@ Things that grow are lists of small classes behind an interface, so adding one n
 
 ## 5. Working rules
 
-The rules the code keeps and how changes are made are in `AGENTS.md`. In short: modularity, simplicity, consistency,
-no open/closed violations, shared code over copies, the dependency direction of 3.1; atomic Conventional Commits, each
-checked with `/diff-check` first; a full review by a separate agent after each milestone.
+The tests check the rules the code keeps (`BoundariesTest`, `CodeStyleTest`); the git hooks in `.githooks` check
+commit subjects and build every node before a push (`GitHooksTest`).
