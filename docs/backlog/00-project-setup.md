@@ -29,7 +29,8 @@ Nothing to see yet: a jar per node that loads, does nothing and breaks nothing.
 - [x] Java 17 in all shared code, as the 1.20.1 nodes (v3) compile it: the main compile runs at Java 17 language
   level (`-source 17`, classes still for the node's Java), so newer language features fail now; newer JDK methods
   (`getFirst`, `Math.clamp`, ...) fail on the 1.20.1 nodes, which compile with Java 17.
-- [x] Licences (Apache-2.0 OR MIT), `.gitignore`, Gradle wrapper, `README.md` for players, `AGENTS.md` for agents.
+- [x] Licences (Apache-2.0 OR MIT), `.gitignore`, Gradle wrapper, `README.md` for players, `AGENTS.md` for agents
+  (since replaced by the tests and git hooks).
 - [x] Both jars load in a dev client (`runClient`) without errors in the log.
 
 ## Design
