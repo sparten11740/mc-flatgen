@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds and tests every node before a push, from the commit being pushed: it must be the one checked out, with nothing
-# uncommitted, and its sources must be switched to the node they are checked in for.
+# uncommitted before or after the build, and its sources must be switched to the node they are checked in for.
 cd "$(git rev-parse --show-toplevel)" || exit 1
 pushing=false
 while read -r local_ref local_sha remote_ref remote_sha; do
@@ -15,14 +15,25 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     pushing=true
 done
 [ "$pushing" = true ] || exit 0
-if [ -n "$(git status --porcelain)" ]; then
+uncommitted() {
+    [ -n "$(git status --porcelain --untracked-files=normal)" ]
+}
+if uncommitted; then
     echo "pre-push: there are uncommitted changes; commit or stash them so that the build checks what is pushed" >&2
     exit 1
 fi
 active=$(sed -n 's/^stonecutter active "\(.*\)"$/\1/p' flatgen/stonecutter.gradle.kts)
 checked_in=$(sed -n 's/^ *vcsVersion = "\(.*\)"$/\1/p' settings.gradle.kts)
+if [ -z "$active" ] || [ -z "$checked_in" ]; then
+    echo "pre-push: found no active node in flatgen/stonecutter.gradle.kts or no vcsVersion in settings.gradle.kts" >&2
+    exit 1
+fi
 if [ "$active" != "$checked_in" ]; then
     echo "pre-push: the sources are switched to $active; switch them back to $checked_in" >&2
     exit 1
 fi
-./gradlew build
+./gradlew build || exit 1
+if uncommitted; then
+    echo "pre-push: files changed during the build; commit them and push again so that what is pushed was built" >&2
+    exit 1
+fi

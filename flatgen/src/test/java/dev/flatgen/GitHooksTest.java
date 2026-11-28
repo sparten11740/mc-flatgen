@@ -10,6 +10,8 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -19,7 +21,10 @@ import org.junit.jupiter.api.io.TempDir;
  * planted mistake, and what they let through.
  */
 class GitHooksTest {
-    private static final Path HOOKS = Path.of(System.getProperty("flatgen.project")).resolveSibling(".githooks");
+    private static final Path ROOT = Path.of(System.getProperty("flatgen.project")).getParent();
+    private static final Path HOOKS = ROOT.resolve(".githooks");
+    /** The node the sources are checked in for, as the repository's settings name it. */
+    private static final String CHECKED_IN = checkedIn();
     /** The object id git hands a pre-push hook for a ref that doesn't exist on one side. */
     private static final String NO_OBJECT = "0".repeat(40);
 
@@ -62,16 +67,38 @@ class GitHooksTest {
     }
 
     @Test
+    void prePushBuildsEveryNode() {
+        Run run = prePush("refs/heads/main", committed(CHECKED_IN, "exit 0"), NO_OBJECT);
+        assertEquals(0, run.exit(), run.output());
+        assertTrue(run.output().contains("gradlew build"), run.output());
+    }
+
+    @Test
+    void prePushRefusesAFailingBuild() {
+        Run run = prePush("refs/heads/main", committed(CHECKED_IN, "exit 1"), NO_OBJECT);
+        assertEquals(1, run.exit(), run.output());
+        assertTrue(run.output().contains("gradlew build"), run.output());
+    }
+
+    @Test
+    void prePushRefusesFilesChangedDuringTheBuild() {
+        Run run = prePush("refs/heads/main", committed(CHECKED_IN, "echo edited > Edited.java"), NO_OBJECT);
+        assertEquals(1, run.exit(), run.output());
+        assertTrue(run.output().contains("changed during the build"), run.output());
+    }
+
+    @Test
     void prePushRefusesSourcesSwitchedToAnotherNode() {
-        Run run = prePush("refs/heads/main", committed("26.1-fabric"), NO_OBJECT);
+        Run run = prePush("refs/heads/main", committed("26.1-fabric", "exit 0"), NO_OBJECT);
         assertEquals(1, run.exit(), run.output());
         assertTrue(run.output().contains("switched to 26.1-fabric"), run.output());
     }
 
     @Test
-    void prePushRefusesUncommittedChanges() {
-        String commit = committed("1.21.1-neoforge");
-        write("README.md", "Changed.");
+    void prePushRefusesAFileNeverAddedEvenWhenStatusHidesIt() {
+        String commit = committed(CHECKED_IN, "exit 0");
+        git("config", "status.showUntrackedFiles", "no");
+        write("NewClass.java", "class NewClass {}");
         Run run = prePush("refs/heads/main", commit, NO_OBJECT);
         assertEquals(1, run.exit(), run.output());
         assertTrue(run.output().contains("uncommitted"), run.output());
@@ -79,7 +106,7 @@ class GitHooksTest {
 
     @Test
     void prePushRefusesACommitNotCheckedOut() {
-        String older = committed("1.21.1-neoforge");
+        String older = committed(CHECKED_IN, "exit 0");
         write("README.md", "Newer.");
         commit();
         Run run = prePush("refs/heads/main", older, NO_OBJECT);
@@ -89,7 +116,7 @@ class GitHooksTest {
 
     @Test
     void prePushLetsADeletionThroughWithoutBuilding() {
-        Run run = prePush("(delete)", NO_OBJECT, committed("26.1-fabric"));
+        Run run = prePush("(delete)", NO_OBJECT, committed("26.1-fabric", "exit 1"));
         assertEquals(0, run.exit(), run.output());
     }
 
@@ -104,10 +131,16 @@ class GitHooksTest {
         return run(pushed, hook("pre-push"), "origin", "https://example.invalid/flatgen.git");
     }
 
-    /** A new repository of one commit, its sources switched to {@code active} and checked in for 1.21.1-neoforge. */
-    private String committed(String active) {
-        write("flatgen/stonecutter.gradle.kts", "stonecutter active \"" + active + "\"\n");
-        write("settings.gradle.kts", "        vcsVersion = \"1.21.1-neoforge\"\n");
+    /**
+     * A new repository of one commit: the repository's own build files, its sources switched to {@code active}, and a
+     * gradlew that says it ran, then does {@code build}.
+     */
+    private String committed(String active, String build) {
+        write("settings.gradle.kts", read(ROOT.resolve("settings.gradle.kts")));
+        write("flatgen/stonecutter.gradle.kts", read(ROOT.resolve("flatgen/stonecutter.gradle.kts"))
+                .replaceFirst("stonecutter active \"[^\"]*\"", "stonecutter active \"" + active + "\""));
+        write("gradlew", "#!/bin/sh\necho \"gradlew $*\"\n" + build + "\n");
+        assertTrue(repository.resolve("gradlew").toFile().setExecutable(true));
         git("init", "-q");
         return commit();
     }
@@ -135,6 +168,22 @@ class GitHooksTest {
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
+    }
+
+    private static String read(Path file) {
+        try {
+            return Files.readString(file);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    private static String checkedIn() {
+        Matcher match = Pattern.compile("vcsVersion = \"([^\"]+)\"").matcher(read(ROOT.resolve("settings.gradle.kts")));
+        if (!match.find()) {
+            throw new IllegalStateException("found no vcsVersion in settings.gradle.kts");
+        }
+        return match.group(1);
     }
 
     private static String hook(String name) {
