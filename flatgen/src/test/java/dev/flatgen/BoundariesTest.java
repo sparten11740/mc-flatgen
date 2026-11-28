@@ -21,11 +21,12 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The package rules of docs/plan.md 3.1 and 3.3, read from the sources as checked in: each test is one rule and lists
- * every reference that breaks it. A reference is an import or a fully qualified name in the code outside comments and
- * text.
+ * The package rules of docs/plan.md 3.1 and 3.3, and decision 2.3 that no mixin changes the Create World screen, read
+ * from the sources as checked in: each test is one rule and lists every reference that breaks it. A reference is an
+ * import or a fully qualified name in the code outside comments and text.
  */
 class BoundariesTest {
     /** The packages of each loader's API, by the platform half allowed to name them. */
@@ -43,6 +44,9 @@ class BoundariesTest {
     /** The game's drawing and its own widgets, which only the toolkit and the version adapters use (plan 3.3). */
     private static final List<String> GAME_GUI = List.of(
             "net.minecraft.client.gui.GuiGraphics", "net.minecraft.client.gui.components.");
+    /** The Create World screen, its tabs nested in it, which other mods hook into (plan 2.3). */
+    private static final String CREATE_WORLD_SCREEN =
+            "net.minecraft.client.gui.screens.worldselection.CreateWorldScreen";
 
     private static final List<SourceFile> SOURCES = SourceFile.readAll(
             Path.of(System.getProperty("flatgen.project"), "src"));
@@ -107,14 +111,48 @@ class BoundariesTest {
                 (file, reference) -> isOwn(reference) && hasSegment(packageOf(reference), "client"));
     }
 
+    @Test
+    void noMixinChangesTheCreateWorldScreen() {
+        assertNone(BoundariesTest::isMixin, BoundariesTest::isCreateWorldScreen);
+    }
+
+    @Test
+    void findsAMixinIntoTheCreateWorldScreen(@TempDir Path src) throws IOException {
+        Path mixin = src.resolve("main/java/dev/flatgen/editor/client/mixin/WorldTabMixin.java");
+        Files.createDirectories(mixin.getParent());
+        Files.writeString(mixin, String.join("\n",
+                "package dev.flatgen.editor.client.mixin;",
+                "import " + CREATE_WORLD_SCREEN + ";",
+                "@Mixin(CreateWorldScreen.WorldTab.class)",
+                "abstract class WorldTabMixin {",
+                "}"));
+        List<String> found = breaking(SourceFile.readAll(src), BoundariesTest::isMixin,
+                BoundariesTest::isCreateWorldScreen);
+        assertEquals(List.of(mixin + " references " + CREATE_WORLD_SCREEN), found);
+    }
+
     /** Fails listing every reference of the chosen files that breaks the rule. */
     private static void assertNone(Predicate<SourceFile> files, BiPredicate<SourceFile, String> breaksRule) {
-        List<String> found = SOURCES.stream()
+        List<String> found = breaking(SOURCES, files, breaksRule);
+        assertEquals(List.of(), found, String.join("\n", found));
+    }
+
+    /** Every reference of the chosen sources that breaks the rule, as a line naming its file and the reference. */
+    private static List<String> breaking(List<SourceFile> sources, Predicate<SourceFile> files,
+            BiPredicate<SourceFile, String> breaksRule) {
+        return sources.stream()
                 .filter(files)
                 .flatMap(file -> file.referencesMatching(breaksRule))
                 .sorted()
                 .collect(Collectors.toList());
-        assertEquals(List.of(), found, String.join("\n", found));
+    }
+
+    private static boolean isMixin(SourceFile file) {
+        return hasSegment(file.packageName(), "mixin");
+    }
+
+    private static boolean isCreateWorldScreen(SourceFile file, String reference) {
+        return reference.equals(CREATE_WORLD_SCREEN) || reference.startsWith(CREATE_WORLD_SCREEN + ".");
     }
 
     private static boolean isRulesOrLibrary(String reference) {
