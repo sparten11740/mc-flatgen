@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -48,8 +47,7 @@ class BoundariesTest {
     private static final String CREATE_WORLD_SCREEN =
             "net.minecraft.client.gui.screens.worldselection.CreateWorldScreen";
 
-    private static final List<SourceFile> SOURCES = SourceFile.readAll(
-            Path.of(System.getProperty("flatgen.project"), "src"));
+    private static final List<SourceFile> SOURCES = mainSources(JavaSource.SRC, JavaSource.PROJECT);
 
     @Test
     void readsTheSources() {
@@ -126,9 +124,17 @@ class BoundariesTest {
                 "@Mixin(CreateWorldScreen.WorldTab.class)",
                 "abstract class WorldTabMixin {",
                 "}"));
-        List<String> found = breaking(SourceFile.readAll(src), BoundariesTest::isMixin,
+        List<String> found = breaking(mainSources(src, JavaSource.readAll(src)), BoundariesTest::isMixin,
                 BoundariesTest::isCreateWorldScreen);
         assertEquals(List.of(mixin + " references " + CREATE_WORLD_SCREEN), found);
+    }
+
+    /** The sources of the mod's own trees under src, leaving out the tests. */
+    private static List<SourceFile> mainSources(Path src, List<JavaSource> sources) {
+        return sources.stream()
+                .filter(source -> !src.relativize(source.path()).startsWith("test"))
+                .map(SourceFile::of)
+                .collect(Collectors.toList());
     }
 
     /** Fails listing every reference of the chosen files that breaks the rule. */
@@ -224,36 +230,17 @@ class BoundariesTest {
                 Pattern.compile("^import\\s+(?:static\\s+)?([\\w.]+?)(?:\\.\\*)?;", Pattern.MULTILINE);
         /** A fully qualified class name in code: lower-case package segments, then a capitalised class. */
         private static final Pattern QUALIFIED_NAME = Pattern.compile("\\b(?:[a-z][a-z0-9_]*\\.)+[A-Z]\\w*");
-        /** Comments, text in quotes and the package and import lines, which name nothing the code uses. */
-        private static final Pattern NOT_CODE = Pattern.compile(
-                "/\\*.*?\\*/|//[^\\n]*|\"(?:[^\"\\\\]|\\\\.)*\"|^(?:package|import)\\s[^;]*;",
-                Pattern.DOTALL | Pattern.MULTILINE);
+        /** The package and import lines, which name nothing the code uses. */
+        private static final Pattern DECLARATIONS = Pattern.compile("^(?:package|import)\\s[^;]*;", Pattern.MULTILINE);
 
-        /** Every source of the mod's own trees under src/, leaving out the tests. */
-        static List<SourceFile> readAll(Path src) {
-            try (Stream<Path> files = Files.walk(src)) {
-                return files
-                        .filter(path -> path.toString().endsWith(".java"))
-                        .filter(path -> !src.relativize(path).startsWith("test"))
-                        .map(SourceFile::read)
-                        .collect(Collectors.toList());
-            } catch (IOException exception) {
-                throw new UncheckedIOException(exception);
-            }
-        }
-
-        private static SourceFile read(Path path) {
-            String text;
-            try {
-                text = Files.readString(path);
-            } catch (IOException exception) {
-                throw new UncheckedIOException(exception);
-            }
-            Matcher packageMatch = PACKAGE.matcher(text);
+        /** A source's package and references, read from its code without comments and quoted text. */
+        static SourceFile of(JavaSource source) {
+            String code = source.code();
+            Matcher packageMatch = PACKAGE.matcher(code);
             String packageName = packageMatch.find() ? packageMatch.group(1) : "";
-            Set<String> references = new LinkedHashSet<>(matches(IMPORT, text));
-            references.addAll(matches(QUALIFIED_NAME, NOT_CODE.matcher(text).replaceAll(" ")));
-            return new SourceFile(path, packageName, references);
+            Set<String> references = new LinkedHashSet<>(matches(IMPORT, code));
+            references.addAll(matches(QUALIFIED_NAME, DECLARATIONS.matcher(code).replaceAll(" ")));
+            return new SourceFile(source.path(), packageName, references);
         }
 
         private static List<String> matches(Pattern pattern, String text) {
