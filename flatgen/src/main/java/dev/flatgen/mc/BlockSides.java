@@ -80,8 +80,8 @@ public final class BlockSides {
     }
 
     /** Draws a block's faces stretched over a tile. */
-    private static void drawTile(GuiGraphics graphics, List<Face> sides, int fluidColor, int x, int y, int width,
-            int height) {
+    private static void drawTile(GuiGraphics graphics, List<Face> sides, int fluidColor, int x, int y,
+            int width, int height) {
         for (Face face : sides) {
             int tint = face.tint() == Face.FLUID ? fluidColor : face.tint();
             //? if >=1.21.11 {
