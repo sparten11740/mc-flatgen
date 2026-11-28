@@ -9,7 +9,7 @@ import dev.flatgen.editor.client.panel.EditorPanel;
 import dev.flatgen.editor.client.panel.EditorRegion;
 import net.minecraft.network.chat.Component;
 
-/** In Advanced, a button at the aside's end that opens the game's own Superflat editor on the layers as they are now. */
+/** In Advanced, a button at the aside's end opening the game's own Superflat editor on the layers as they are now. */
 final class GameEditorPanel implements EditorPanel {
     @Override
     public void layOut(EditorContext editor, EditorLayout layout) {
