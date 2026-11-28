@@ -27,20 +27,38 @@ class GitHooksTest {
     Path repository;
 
     @Test
-    void commitMsgTakesAConventionalSubject() {
-        assertEquals(0, commitMsg("feat(layers): drag a layer to reorder", "", "What changed.").exit());
+    void commitMsgTakesAConventionalSubjectAndABody() {
+        Run run = commitMsg("# Please enter the commit message", "feat(layers): drag a layer to reorder", "",
+                "What changed and why.");
+        assertEquals(0, run.exit(), run.output());
+    }
+
+    @Test
+    void commitMsgTakesAFixupAsItIs() {
+        Run run = commitMsg("fixup! feat(layers): drag a layer to reorder");
+        assertEquals(0, run.exit(), run.output());
     }
 
     @Test
     void commitMsgRefusesAnotherSubject() {
-        Run run = commitMsg("Drag a layer to reorder");
+        Run run = commitMsg("Drag a layer to reorder", "", "What changed and why.");
         assertEquals(1, run.exit(), run.output());
+        assertTrue(run.output().contains("not a Conventional Commit subject"), run.output());
     }
 
     @Test
-    void commitMsgReadsNeitherGitsCommentsNorTheDiff() {
-        assertEquals(0, commitMsg("# Please enter the commit message", "fix(library): keep the name").exit());
-        assertEquals(0, commitMsg("# ------------------------ >8 ------------------------", "diff --git").exit());
+    void commitMsgRefusesAMessageWithoutABody() {
+        Run run = commitMsg("feat(layers): drag a layer to reorder", "", "# Please enter the commit message");
+        assertEquals(1, run.exit(), run.output());
+        assertTrue(run.output().contains("no body"), run.output());
+    }
+
+    @Test
+    void commitMsgReadsNothingBelowTheScissors() {
+        Run run = commitMsg("# ------------------------ >8 ------------------------", "feat(layers): in the diff", "",
+                "Also in the diff.");
+        assertEquals(1, run.exit(), run.output());
+        assertTrue(run.output().contains("no subject"), run.output());
     }
 
     @Test
@@ -77,13 +95,13 @@ class GitHooksTest {
 
     private Run commitMsg(String... lines) {
         write("COMMIT_EDITMSG", String.join("\n", lines) + "\n");
-        return run("", "sh", hook("commit-msg"), repository.resolve("COMMIT_EDITMSG").toString());
+        return run("", hook("commit-msg"), repository.resolve("COMMIT_EDITMSG").toString());
     }
 
     /** The pre-push hook as git runs it to push one local ref, at this commit, over the remote's at that one. */
     private Run prePush(String localRef, String localCommit, String remoteCommit) {
         String pushed = localRef + " " + localCommit + " refs/heads/main " + remoteCommit + "\n";
-        return run(pushed, "sh", hook("pre-push"), "origin", "https://example.invalid/flatgen.git");
+        return run(pushed, hook("pre-push"), "origin", "https://example.invalid/flatgen.git");
     }
 
     /** A new repository of one commit, its sources switched to {@code active} and checked in for 1.21.1-neoforge. */

@@ -1,13 +1,23 @@
 #!/bin/sh
-# Refuses a commit whose subject isn't a Conventional Commit, as "feat(layers): drag a layer to reorder". The subject is
-# the message's first line that isn't one of git's comments; with `git commit -v`, the diff below the scissors is not
-# part of the message.
-subject=$(sed -n '/^# -* >8 -*$/q; /^#/d; /[^[:space:]]/{p;q;}' "$1")
+# Refuses a commit message without a Conventional Commit subject, as "feat(layers): drag a layer to reorder", or
+# without a body saying what changed and why. Git's comment lines don't count, nor, with `git commit -v`, the diff
+# below the scissors.
+message=$(awk '/^# -+ >8 -+$/ { exit } !/^#/' "$1")
+subject=$(printf '%s\n' "$message" | awk 'NF { print; exit }')
+body=$(printf '%s\n' "$message" | awk 'NF && seen { print } NF { seen = 1 }')
 case $subject in
-    "" | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+    "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
 esac
+if [ -z "$subject" ]; then
+    echo "commit-msg: the message has no subject; lines starting with # are git's comments" >&2
+    exit 1
+fi
 if ! printf '%s\n' "$subject" \
         | grep -Eq '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9.-]+\))?!?: [^ ]'; then
-    echo "commit-msg: \"$subject\" is not a Conventional Commit subject, such as \"fix(layers): what changed\"" >&2
+    printf 'commit-msg: "%s" is not a Conventional Commit subject, such as "fix(layers): what changed"\n' "$subject" >&2
+    exit 1
+fi
+if [ -z "$body" ]; then
+    echo "commit-msg: the message has no body saying what changed and why" >&2
     exit 1
 fi
