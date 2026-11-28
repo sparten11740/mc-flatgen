@@ -1,0 +1,13 @@
+#!/bin/sh
+# Refuses a commit whose subject isn't a Conventional Commit, as "feat(layers): drag a layer to reorder". The subject is
+# the message's first line that isn't one of git's comments; with `git commit -v`, the diff below the scissors is not
+# part of the message.
+subject=$(sed -n '/^# -* >8 -*$/q; /^#/d; /[^[:space:]]/{p;q;}' "$1")
+case $subject in
+    "" | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+if ! printf '%s\n' "$subject" \
+        | grep -Eq '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9.-]+\))?!?: [^ ]'; then
+    echo "commit-msg: \"$subject\" is not a Conventional Commit subject, such as \"fix(layers): what changed\"" >&2
+    exit 1
+fi

@@ -9,6 +9,14 @@ plugins {
     id("dev.kikugie.loom-back-compat") version "0.4.3" apply false
 }
 
+// Git runs the repository's own hooks (.githooks) once a clone's hooks path points there, which every build sees to.
+if (rootDir.resolve(".git").exists()) {
+    providers.exec {
+        commandLine("git", "config", "core.hooksPath", ".githooks")
+        isIgnoreExitValue = true
+    }.result.get()
+}
+
 tasks.named<Wrapper>("wrapper") {
     distributionType = Wrapper.DistributionType.BIN
 }
