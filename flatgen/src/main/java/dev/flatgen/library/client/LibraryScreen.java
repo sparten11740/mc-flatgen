@@ -81,7 +81,6 @@ public final class LibraryScreen extends FlatgenScreen {
     private static final int CHIP_PADDING = 4;
     /** How much taller a source's chip is than its words, in GUI pixels: its border above and below. */
     private static final int CHIP_BORDER = 2;
-    /** The colour of the sky on a card, ARGB: the overworld's. */
     /** The picked preset's layers in the footer, in GUI pixels. */
     private static final int PICKED_WIDTH = 7;
     private static final int PICKED_HEIGHT = 16;
