@@ -164,13 +164,15 @@ sourceSets.named("main") {
 
 tasks.named<Test>("test") {
     useJUnitPlatform()
-    // The sources as checked in, the git hooks and the build files the pre-push hook reads, which the tests about the
-    // code itself read (BoundariesTest, CodeStyleTest, GitHooksTest): inputs of the task too, so that changing them
-    // runs those tests again rather than taking a result from the build cache.
+    // The sources as checked in, the git hooks and the build files the pre-push hook reads, and the backlog, which the
+    // tests about the project itself read (BoundariesTest, CodeStyleTest, GitHooksTest, BacklogTest): inputs of the
+    // task too, so that changing them runs those tests again rather than taking a result from the build cache.
     systemProperty("flatgen.project", treeDir.path)
     inputs.files(fileTree(treeDir.resolve("src")) { include("**/*.java") })
         .withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(rootProject.fileTree(".githooks"),
         rootProject.files("settings.gradle.kts", "flatgen/stonecutter.gradle.kts"))
         .withPropertyName("gitHooks").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(rootProject.fileTree("docs/backlog"))
+        .withPropertyName("backlog").withPathSensitivity(PathSensitivity.RELATIVE)
 }
