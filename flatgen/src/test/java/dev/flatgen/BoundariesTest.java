@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The package rules of docs/plan.md 3.1 and 3.3, and decision 2.3 that no mixin changes the Create World screen, read
- * from the sources as checked in: each test is one rule and lists every reference that breaks it. A reference is an
+ * from the sources as checked in: each test is one rule and lists what breaks it, mostly references. A reference is an
  * import or a fully qualified name in the code outside comments and text.
  */
 class BoundariesTest {
@@ -46,6 +46,8 @@ class BoundariesTest {
     /** The Create World screen, its tabs nested in it, which other mods hook into (plan 2.3). */
     private static final String CREATE_WORLD_SCREEN =
             "net.minecraft.client.gui.screens.worldselection.CreateWorldScreen";
+    /** The annotation that makes a class a mixin. */
+    private static final String MIXIN = "org.spongepowered.asm.mixin.Mixin";
 
     private static final List<SourceFile> SOURCES = mainSources(JavaSource.SRC, JavaSource.PROJECT);
 
@@ -111,22 +113,22 @@ class BoundariesTest {
 
     @Test
     void noMixinChangesTheCreateWorldScreen() {
-        assertNone(BoundariesTest::isMixin, BoundariesTest::isCreateWorldScreen);
+        List<String> found = mixinsIntoTheCreateWorldScreen(SOURCES);
+        assertEquals(List.of(), found, String.join("\n", found));
     }
 
     @Test
     void findsAMixinIntoTheCreateWorldScreen(@TempDir Path src) throws IOException {
-        Path mixin = src.resolve("main/java/dev/flatgen/editor/client/mixin/WorldTabMixin.java");
+        Path mixin = src.resolve("main/java/dev/flatgen/editor/client/mixins/WorldTabMixin.java");
         Files.createDirectories(mixin.getParent());
         Files.writeString(mixin, String.join("\n",
-                "package dev.flatgen.editor.client.mixin;",
-                "import " + CREATE_WORLD_SCREEN + ";",
-                "@Mixin(CreateWorldScreen.WorldTab.class)",
+                "package dev.flatgen.editor.client.mixins;",
+                "import " + MIXIN + ";",
+                "@Mixin(targets = \"" + CREATE_WORLD_SCREEN.replace('.', '/') + "$WorldTab\")",
                 "abstract class WorldTabMixin {",
                 "}"));
-        List<String> found = breaking(mainSources(src, JavaSource.readAll(src)), BoundariesTest::isMixin,
-                BoundariesTest::isCreateWorldScreen);
-        assertEquals(List.of(mixin + " references " + CREATE_WORLD_SCREEN), found);
+        List<String> found = mixinsIntoTheCreateWorldScreen(mainSources(src, JavaSource.readAll(src)));
+        assertEquals(List.of(mixin.toString()), found);
     }
 
     /** The sources of the mod's own trees under src, leaving out the tests. */
@@ -139,26 +141,24 @@ class BoundariesTest {
 
     /** Fails listing every reference of the chosen files that breaks the rule. */
     private static void assertNone(Predicate<SourceFile> files, BiPredicate<SourceFile, String> breaksRule) {
-        List<String> found = breaking(SOURCES, files, breaksRule);
-        assertEquals(List.of(), found, String.join("\n", found));
-    }
-
-    /** Every reference of the chosen sources that breaks the rule, as a line naming its file and the reference. */
-    private static List<String> breaking(List<SourceFile> sources, Predicate<SourceFile> files,
-            BiPredicate<SourceFile, String> breaksRule) {
-        return sources.stream()
+        List<String> found = SOURCES.stream()
                 .filter(files)
                 .flatMap(file -> file.referencesMatching(breaksRule))
                 .sorted()
                 .collect(Collectors.toList());
+        assertEquals(List.of(), found, String.join("\n", found));
     }
 
-    private static boolean isMixin(SourceFile file) {
-        return hasSegment(file.packageName(), "mixin");
-    }
-
-    private static boolean isCreateWorldScreen(SourceFile file, String reference) {
-        return reference.equals(CREATE_WORLD_SCREEN) || reference.startsWith(CREATE_WORLD_SCREEN + ".");
+    /**
+     * The mixins naming the Create World screen or a tab nested in it anywhere, a target's text too, as private tabs
+     * are named, in Java's spelling or the JVM's.
+     */
+    private static List<String> mixinsIntoTheCreateWorldScreen(List<SourceFile> sources) {
+        return sources.stream()
+                .filter(file -> file.references().contains(MIXIN))
+                .filter(file -> file.text().replace('/', '.').contains(CREATE_WORLD_SCREEN))
+                .map(file -> file.path().toString())
+                .collect(Collectors.toList());
     }
 
     private static boolean isRulesOrLibrary(String reference) {
@@ -223,8 +223,8 @@ class BoundariesTest {
         return LOADER_APIS.containsKey(half) ? Optional.of(half) : Optional.empty();
     }
 
-    /** One Java source of the mod: where it is, its package and every name it references. */
-    private record SourceFile(Path path, String packageName, Set<String> references) {
+    /** One Java source of the mod: where it is, its package, every name it references, and its text. */
+    private record SourceFile(Path path, String packageName, Set<String> references, String text) {
         private static final Pattern PACKAGE = Pattern.compile("^package\\s+([\\w.]+);", Pattern.MULTILINE);
         private static final Pattern IMPORT =
                 Pattern.compile("^import\\s+(?:static\\s+)?([\\w.]+?)(?:\\.\\*)?;", Pattern.MULTILINE);
@@ -240,7 +240,7 @@ class BoundariesTest {
             String packageName = packageMatch.find() ? packageMatch.group(1) : "";
             Set<String> references = new LinkedHashSet<>(matches(IMPORT, code));
             references.addAll(matches(QUALIFIED_NAME, DECLARATIONS.matcher(code).replaceAll(" ")));
-            return new SourceFile(source.path(), packageName, references);
+            return new SourceFile(source.path(), packageName, references, source.text());
         }
 
         private static List<String> matches(Pattern pattern, String text) {
