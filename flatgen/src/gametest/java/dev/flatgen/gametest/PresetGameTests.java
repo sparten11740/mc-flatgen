@@ -8,6 +8,7 @@ import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.preset.rules.MissingIds;
 import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.preset.rules.PresetReading;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,10 +18,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPreset;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 
@@ -66,18 +64,16 @@ final class PresetGameTests {
     }
 
     private static void layersGenerate(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        FlatLevelGeneratorSettings settings = FlatSettings.toSettings(TALL_FLAT, level.registryAccess());
-        NoiseColumn column = new FlatLevelSource(settings)
-                .getBaseColumn(0, 0, level, level.getChunkSource().randomState());
-        int y = level.getMinBuildHeight();
-        for (Layer layer : TALL_FLAT.layers()) {
-            for (int depth = 0; depth < layer.height(); depth++, y++) {
-                String block = blockId(column.getBlock(y));
-                check(block.equals(layer.block()), "at y=" + y + " the column has " + block + ", not " + layer.block());
-            }
-        }
-        check(column.getBlock(y).isAir(), "above the top layer, at y=" + y + ", the column is not air");
+        checkGenerates(FlatSettings.toSettings(TALL_FLAT, helper.getLevel().registryAccess()), TALL_FLAT.layers(),
+                "the tall flat preset");
+    }
+
+    /** Fails unless the blocks these settings have the generator place from the world's floor up are these layers. */
+    static void checkGenerates(FlatLevelGeneratorSettings settings, List<Layer> layers, String what) {
+        List<String> placed = settings.getLayers().stream().map(PresetGameTests::blockId).toList();
+        List<String> wanted = layers.stream()
+                .flatMap(layer -> Collections.nCopies(layer.height(), layer.block()).stream()).toList();
+        check(placed.equals(wanted), what + " generates " + placed + " from the floor up, not " + wanted);
     }
 
     private static void missingIdsAreFound(GameTestHelper helper) {

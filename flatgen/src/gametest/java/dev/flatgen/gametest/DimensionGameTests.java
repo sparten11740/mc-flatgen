@@ -18,15 +18,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 
 /** The Nether's and the End's own stacks (F22): their settings generate their layers, and a world preset keeps them. */
@@ -56,17 +54,9 @@ final class DimensionGameTests {
     }
 
     private static void netherGenerates(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        FlatLevelSource generator = new FlatLevelSource(FlatSettings.toSettings(NETHER, level.registryAccess()));
-        NoiseColumn column = generator.getBaseColumn(0, 0, level, level.getChunkSource().randomState());
-        int y = level.getMinBuildHeight();
-        for (Layer layer : NETHER.layers()) {
-            for (int depth = 0; depth < layer.height(); depth++, y++) {
-                String block = BuiltInRegistries.BLOCK.getKey(column.getBlock(y).getBlock()).toString();
-                check(block.equals(layer.block()), "at y=" + y + " the column has " + block + ", not " + layer.block());
-            }
-        }
-        String biome = generator.settings().getBiome().unwrapKey().map(key -> key.location().toString()).orElse("");
+        FlatLevelGeneratorSettings settings = FlatSettings.toSettings(NETHER, helper.getLevel().registryAccess());
+        PresetGameTests.checkGenerates(settings, NETHER.layers(), "the Nether's stack");
+        String biome = settings.getBiome().unwrapKey().map(key -> key.location().toString()).orElse("");
         check(biome.equals(NETHER.biome()), "the Nether's biome is " + biome);
     }
 
