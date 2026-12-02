@@ -43,7 +43,7 @@ dependencies {
         })
     }
     modImplementation("net.fabricmc:fabric-loader:${prop("fabric_loader_version")}")
-    // Flatgen does without Fabric API; the dev client runs it for Blockpilot, which needs it.
+    // Flatgen does without Fabric API; the GameTest server and Blockpilot in the dev client need it.
     modLocalRuntime("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
 }
 
