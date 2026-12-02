@@ -8,6 +8,7 @@ import dev.flatgen.client.gui.rules.MouseButtons;
 import dev.flatgen.client.gui.rules.Rect;
 import dev.flatgen.mc.BlockSides;
 import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -113,9 +114,42 @@ abstract class GameScreen extends Screen {
         blockSides = new BlockSides();
     }
 
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        extractOwn(graphics, graphics.mouseX(), graphics.mouseY());
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        extractBehind(graphics, under -> graphics.extractWithoutMouse(() -> extractWhole(under, graphics)));
+    }
+
+    private static void extractWhole(Screen screen, GuiGraphicsExtractor graphics) {
+        screen.extractBackground(graphics);
+        screen.extractRenderState(graphics);
+    }
+    *///?} else {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        extractOwn(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        extractBehind(graphics, under -> extractWhole(under, graphics, partialTick));
+    }
+
+    private static void extractWhole(Screen screen, GuiGraphicsExtractor graphics, float partialTick) {
+        screen.extractBackground(graphics, -1, -1, partialTick);
+        screen.extractRenderState(graphics, -1, -1, partialTick);
+    }
+    //?}
+
+    /** The screen's own content over what the game drew, the mouse where the game has it in the game's GUI pixels. */
+    private void extractOwn(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         graphics.pose().pushMatrix();
         graphics.pose().scale(scale.gameUnit());
         McCanvas canvas = new McCanvas(graphics, font, blockSides, scale);
@@ -125,18 +159,17 @@ abstract class GameScreen extends Screen {
     }
 
     /**
-     * Flatgen's own background, plain, in place of the game's; or the screen this one stands over, dimmed, in a layer
-     * below what this one draws so that screen's items stay behind.
+     * Flatgen's own background, plain, in place of the game's; or the screen this one stands over, drawn whole as
+     * though the mouse were nowhere over it, then dimmed, in a layer below what this one draws so that screen's items
+     * stay behind.
      */
-    @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    private void extractBehind(GuiGraphicsExtractor graphics, Consumer<Screen> extractWithoutMouse) {
         Optional<Screen> under = behind();
         if (under.isEmpty()) {
             graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), Look.BACKGROUND);
             return;
         }
-        under.get().extractBackground(graphics, -1, -1, partialTick);
-        under.get().extractRenderState(graphics, -1, -1, partialTick);
+        extractWithoutMouse.accept(under.get());
         graphics.nextStratum();
         graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), Look.SCRIM);
     }

@@ -30,6 +30,8 @@ stonecutter {
         target("26.1", "neoforge", "fabric")
         target("26.2", "neoforge", "fabric")
         target("26.3", "neoforge", "fabric")
+        // Built against 26.4's pre-releases until it is out; compared as 26.4, so `>=26.4` conditions hold already.
+        target("26.4", "fabric")
 
         vcsVersion = "1.21.1-neoforge"
     }

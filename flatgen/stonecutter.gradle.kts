@@ -44,4 +44,9 @@ stonecutter parameters {
     rename("26.2", "Blocks.YELLOW_CONCRETE", "Blocks.CONCRETE.yellow()")
     // 26.3 names the server's structure templates for what they are.
     rename("26.3", "getStructureManager()", "getStructureTemplateManager()")
+    // 26.4 draws the GUI through pipelines of its own.
+    rename("26.4", "client.renderer.RenderPipelines;", "client.gui.GuiPipeline;")
+    rename("26.4", "RenderPipelines.GUI_TEXTURED", "GuiPipeline.TEXTURED")
+    // 26.4 keeps making a random state from noise settings alone, as the GameTests do, for tests.
+    rename("26.4", "RandomState.create(", "RandomState.createForTesting(")
 }

@@ -13,6 +13,7 @@ import java.util.Optional;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 
 /**
  * The base of every Flatgen screen: it lays out a screen's {@link Widget}s for its size, draws them through a
@@ -94,7 +95,15 @@ public abstract class FlatgenScreen extends GameScreen {
     /** Body text in lines no wider than this, as this screen draws it. */
     protected List<Component> wrapped(Component text, int lineWidth) {
         return font.getSplitter().splitLines(text, lineWidth, McCanvas.style(TextStyle.BODY, pixelsPerUnit())).stream()
-                .<Component>map(part -> Component.literal(part.getString())).toList();
+                .map(FlatgenScreen::plain).toList();
+    }
+
+    /** A line of wrapped text, its characters without their styles. */
+    private static Component plain(FormattedText line) {
+        //? if >=26.4 {
+        /*return Component.literal(line.getString(Integer.MAX_VALUE));
+        *///?} else
+        return Component.literal(line.getString());
     }
 
     /**
