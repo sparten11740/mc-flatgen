@@ -3,9 +3,9 @@ name: release
 # A tag v<mod_version> releases that build, as Blockpilot releases (docs/release/releasing.md): the tag must match
 # mod_version and CHANGELOG.md have a section headed with the version; the tagged commit passes everything the build
 # workflow checks (build.yml: the pictures, every node built with its tests and GameTests, every jar booted), and its
-# jars are the ones released. Each jar goes to CurseForge, and once every upload has gone through, a GitHub release
-# takes them all; an alpha or beta goes out as that release type on both. The notes on both are the changelog's
-# section.
+# jars are the ones released, but for a node built against a Minecraft pre-release (tools/nodes.mjs). Each goes to
+# CurseForge, and once every upload has gone through, a GitHub release takes them all; an alpha or beta goes out as
+# that release type on both. The notes on both are the changelog's section.
 on:
   push:
     tags: ['v*']
@@ -52,19 +52,24 @@ jobs:
         with:
           name: jars
           path: build/libs
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
       - name: Collect the jars and release notes
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir dist
-          cp build/libs/flatgen-"$VERSION"+*.jar dist/
+          jars="$(node tools/nodes.mjs --released-jars)"
+          while read -r jar; do
+            if [ ! -f "$jar" ]; then
+              echo "::error::No $(basename "$jar") in build/libs"
+              exit 1
+            fi
+            cp "$jar" dist/
+          done <<< "$jars"
           awk -v heading="## $VERSION " 'index($0, heading) == 1 { found = 1; next } found && /^## / { exit } found' \
             CHANGELOG.md > dist/release-notes.md
-          expected="$(find flatgen/versions -mindepth 2 -maxdepth 2 -name gradle.properties | wc -l)"
-          if [ "$(ls dist/flatgen-"$VERSION"+*.jar | wc -l)" -ne "$expected" ]; then
-            echo "::error::Expected $expected jars for $VERSION in build/libs"
-            exit 1
-          fi
           if ! grep -q '[^[:space:]]' dist/release-notes.md; then
             echo "::error::CHANGELOG.md has no section headed ## $VERSION"
             exit 1

@@ -35,6 +35,14 @@ export function treeProperties() {
   return readProperties(join(TREE, "gradle.properties"));
 }
 
+/**
+ * Whether a release takes the node's jar: only once it is built against a Minecraft release (26.3, 26.1.2), not a
+ * pre-release, release candidate or snapshot (26.4-pre-3), which is built, tested and booted with the others.
+ */
+export function isReleased(node) {
+  return /^\d+(\.\d+)+$/.test(nodeProperties(node).minecraft_version);
+}
+
 /** The jar a node's build leaves in build/libs, for the mod's version now, named for its Minecraft version (26.1.2). */
 export function jarOf(node) {
   const tree = treeProperties();
@@ -47,4 +55,9 @@ function readProperties(file) {
   const lines = readFileSync(file, "utf8").split("\n").filter((line) => line.includes("=") && !line.startsWith("#"));
   const pairs = lines.map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]);
   return Object.fromEntries(pairs.map(([key, value]) => [key.trim(), value.trim()]));
+}
+
+// node tools/nodes.mjs --released-jars prints the jars a release takes, one per line, for the release workflow.
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === "--released-jars") {
+  console.log(nodes().filter(isReleased).map(jarOf).join("\n"));
 }
