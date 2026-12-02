@@ -123,12 +123,7 @@ abstract class GameScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics) {
-        extractBehind(graphics, under -> graphics.extractWithoutMouse(() -> extractWhole(under, graphics)));
-    }
-
-    private static void extractWhole(Screen screen, GuiGraphicsExtractor graphics) {
-        screen.extractBackground(graphics);
-        screen.extractRenderState(graphics);
+        extractBehind(graphics, under -> extractBackgroundScreen(graphics, under));
     }
     *///?} else {
     @Override
@@ -142,6 +137,7 @@ abstract class GameScreen extends Screen {
         extractBehind(graphics, under -> extractWhole(under, graphics, partialTick));
     }
 
+    /** A screen drawn whole, as though the mouse were nowhere over it. */
     private static void extractWhole(Screen screen, GuiGraphicsExtractor graphics, float partialTick) {
         screen.extractBackground(graphics, -1, -1, partialTick);
         screen.extractRenderState(graphics, -1, -1, partialTick);
