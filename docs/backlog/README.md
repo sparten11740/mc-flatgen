@@ -12,8 +12,8 @@ the overall plan (what Flatgen is, its architecture and the rules the code keeps
   reach the screen, by hand otherwise; the feature file says which were not tried).
 - Update the status here and in the feature file in the same commit that finishes it.
 - A feature found to need splitting gets a new file with the next free number; numbers are never reused.
-- Every feature is built for all nodes of its version at once; a later version's port (F23 to F25) brings every feature
-  done before it along.
+- Every feature is built for all nodes of its version at once; a later version's port (F23 to F25, F32) brings every
+  feature done before it along.
 
 ## Versions
 
@@ -23,6 +23,7 @@ the overall plan (what Flatgen is, its architecture and the rules the code keeps
 | v2 | 26.1 | NeoForge, Fabric | `26.1-neoforge`, `26.1-fabric` |
 | v3 | 1.20.1 | Forge, Fabric | `1.20.1-forge`, `1.20.1-fabric` |
 | v4 | 1.21.11, 26.2, 26.3 | NeoForge, Fabric | as Blockpilot builds them |
+| v5 | 26.4 | NeoForge, Fabric | `26.4-neoforge`, `26.4-fabric` |
 
 v3 and v4 may swap; both come after v2.
 
@@ -101,3 +102,4 @@ v3 and v4 may swap; both come after v2.
 | F23 | [Port to 26.1 (v2)](23-port-26-1.md) | done | F20 |
 | F24 | [Port to 1.20.1 (v3)](24-port-1-20-1.md) | done | F23 |
 | F25 | [Port to 1.21.11, 26.2 and 26.3 (v4)](25-port-1-21-11-26-2-26-3.md) | done | F23 |
+| F32 | [Port to 26.4 (v5)](32-port-26-4.md) | doing | F25 |
