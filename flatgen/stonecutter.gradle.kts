@@ -47,6 +47,6 @@ stonecutter parameters {
     // 26.4 draws the GUI through pipelines of its own.
     rename("26.4", "client.renderer.RenderPipelines;", "client.gui.GuiPipeline;")
     rename("26.4", "RenderPipelines.GUI_TEXTURED", "GuiPipeline.TEXTURED")
-    // 26.4 keeps making a random state from noise settings alone, as the GameTests do, for tests.
+    // 26.4 renames making a random state from noise settings alone, as the GameTests do, to making one for tests.
     rename("26.4", "RandomState.create(", "RandomState.createForTesting(")
 }

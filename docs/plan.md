@@ -15,7 +15,7 @@ The work itself is in `docs/backlog/`, one file per feature; this file is what h
 6. **Worlds stay vanilla:** Flatgen only ever produces Minecraft's own flat generator settings and game rules, so a
    world opens without Flatgen.
 7. **Many versions from one tree:** v1 1.21.1 (NeoForge, Fabric), v2 26.1 (NeoForge, Fabric), then 1.20.1 (Forge,
-   Fabric) and 1.21.11, 26.2, 26.3 (NeoForge, Fabric), as Blockpilot builds them.
+   Fabric) and 1.21.11, 26.2, 26.3 (NeoForge, Fabric), as Blockpilot builds them, and v5 26.4 (NeoForge, Fabric).
 
 Not goals: several biomes in one flat world (needs a generator of Flatgen's own, breaking goal 6); editing the
 Default, Amplified or other noise world types.
