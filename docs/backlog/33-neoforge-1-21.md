@@ -1,6 +1,6 @@
 # F33 NeoForge on 1.21
 
-Milestone: after v1 · Release: v1.x · Status: done · Depends on: F20
+Milestone: after v1 · Release: 1.2.0 · Status: done · Depends on: F20
 
 ## Why
 
