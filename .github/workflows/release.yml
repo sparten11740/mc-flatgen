@@ -81,7 +81,8 @@ jobs:
           if-no-files-found: error
 
   # Each jar, named for the Minecraft version it is built against, with the game versions and loaders it runs on where
-  # those are more: the 1.20.1 Forge jar runs on NeoForge 47.1 too, the 26.1 Fabric jar on every 26.1 release.
+  # those are more: the 1.20.1 Forge jar runs on NeoForge 47.1 too, the 1.21.1 NeoForge jar on 1.21, the 26.1 Fabric jar
+  # on every 26.1 release.
   curseforge:
     needs: collect
     runs-on: ubuntu-latest
@@ -92,7 +93,7 @@ jobs:
         include:
           - { minecraft: 1.20.1, loader: fabric, loader-name: Fabric, java: 17 }
           - { minecraft: 1.20.1, loader: forge, loader-name: Forge, java: 17, loaders: 'forge, neoforge' }
-          - { minecraft: 1.21.1, loader: neoforge, loader-name: NeoForge, java: 21 }
+          - { minecraft: 1.21.1, loader: neoforge, loader-name: NeoForge, java: 21, game-versions: '1.21, 1.21.1' }
           - { minecraft: 1.21.1, loader: fabric, loader-name: Fabric, java: 21 }
           - { minecraft: 1.21.11, loader: neoforge, loader-name: NeoForge, java: 21 }
           - { minecraft: 1.21.11, loader: fabric, loader-name: Fabric, java: 21 }
