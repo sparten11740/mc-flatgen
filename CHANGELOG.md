@@ -3,6 +3,10 @@
 What changed for players in each release, in a few lines a player reads. A release's notes on CurseForge and GitHub
 are its section here ([docs/release/releasing.md](docs/release/releasing.md)).
 
+## 1.2.0 (2026-12-04)
+
+- Now also runs on Minecraft 1.21 with NeoForge
+
 ## 1.1.1 (2026-11-22)
 
 - Removed the duplicate layer preview, which could get stuck
