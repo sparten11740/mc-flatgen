@@ -16,6 +16,7 @@ import dev.flatgen.editor.client.panel.EditorContext;
 import dev.flatgen.editor.rules.Edit;
 import dev.flatgen.layers.rules.LayerEdits;
 import dev.flatgen.mc.Biomes;
+import dev.flatgen.mc.BlockSides;
 import dev.flatgen.mc.BlockStates;
 import dev.flatgen.mc.Names;
 import dev.flatgen.preset.rules.Layer;
@@ -48,6 +49,8 @@ final class StatePopover {
     private static final int FOOTER = 18;
     /** The properties of the blocks asked for, kept: a block's are the same for as long as the game runs. */
     private static final Map<String, BlockProperties> PROPERTIES = new HashMap<>();
+    /** Whether a block's property is pictured, by block and property: its values look different. */
+    private static final Map<String, Boolean> PICTURED = new HashMap<>();
     /** Where each card's chip was last laid out, which its popover follows as the editor lays out again. */
     private static final Map<Integer, Rect> CHIPS = new HashMap<>();
 
@@ -175,8 +178,7 @@ final class StatePopover {
         private List<Widget> row(Offered.Row row, Rect area) {
             Component label = text(Offered.label(row));
             List<Widget> widgets = new ArrayList<>();
-            int top = area.y() + (row.offered() ? (PictureChoice.HEIGHT - TextStyle.BODY.lineHeight()) / 2
-                    : (PictureChoice.WORD_HEIGHT - TextStyle.BODY.lineHeight()) / 2);
+            int top = area.y() + (choiceHeight(row) - TextStyle.BODY.lineHeight()) / 2;
             widgets.add((canvas, mouseX, mouseY) -> canvas.text(canvas.fitted(label, LABEL, TextStyle.BODY), area.x(),
                     top, Look.MUTED));
             int left = area.x() + LABEL + GAP;
@@ -201,7 +203,7 @@ final class StatePopover {
                     .whole(layer().state()).get(row.name()));
             Supplier<List<Component>> tip = () -> List.of(Component.empty().append(label)
                     .append(": ").append(word));
-            if (!row.offered()) {
+            if (!pictured(row)) {
                 return PictureChoice.word(word, place, chosen, choose, tip);
             }
             return PictureChoice.of((canvas, area) -> drawBlock(canvas, with(row.name(), value), area), word, place,
@@ -236,12 +238,19 @@ final class StatePopover {
         }
 
         private int choiceWidth(Offered.Row row, String value) {
-            return row.offered() ? PictureChoice.WIDTH
+            return pictured(row) ? PictureChoice.WIDTH
                     : PictureChoice.wordWidth(editor.textWidth(text(Offered.value(row, value))));
         }
 
-        private static int choiceHeight(Offered.Row row) {
-            return row.offered() ? PictureChoice.HEIGHT : PictureChoice.WORD_HEIGHT;
+        private int choiceHeight(Offered.Row row) {
+            return pictured(row) ? PictureChoice.HEIGHT : PictureChoice.WORD_HEIGHT;
+        }
+
+        /** Whether the row's values show as pictures of the block, as they do where they make it look different. */
+        private boolean pictured(Offered.Row row) {
+            String block = layer().block();
+            return PICTURED.computeIfAbsent(block + "#" + row.name(),
+                    key -> BlockSides.looksDiffer(block, row.name(), row.values()));
         }
 
         private List<Offered.Row> rows() {

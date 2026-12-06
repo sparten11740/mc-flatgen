@@ -61,17 +61,17 @@ owner was away.
     biome copy the game no longer has would turn into plains. A screen re-creating a world with stated layers is
     followed the same way.
 - **Editor.** A chip on the layer card, right of its name beside the depth stepper and as tall as it, shows the state, a
-  picture and a word for each property, and opens a popover with each property's values as pictures; the block tile and
-  the column draw the block in its state, water the game's own texture in the biome's colour behind the block, so it
-  shows where the block leaves room. Every block with a property offered gets the chip: grey with its current values
-  while the block sits as it comes, blue with what differs once set; a block without one gets none. The owner chose this
-  (2026-12-06, on a design canvas) over the card opening in place and over picking the state in the block picker, and
-  the grey chip over a dashed one without values and over one shown only on hover. Offered by property name, so modded
-  blocks reusing them work: facing, axis, half, type, waterlogged, layers, age, rotation, bites, candles, pickles; the
-  rest only in Advanced, under their own names. Leaves stay as the game has them, decaying unless the player sets
-  `persistent` in Advanced: kept from decaying by Flatgen, every leaves layer would need the data pack and its question
-  (the owner's choice, 2026-12-06). Picking a two-block plant makes the layer its lower half and adds its upper half
-  above.
+  picture and a word for each property, and opens a popover with each property's values as pictures (as words where they
+  look the same); the block tile and the column draw the block in its state, water the game's own texture in the biome's
+  colour behind the block, so it shows where the block leaves room. Every block with a property offered gets the chip:
+  grey with its current values while the block sits as it comes, blue with what differs once set; a block without one
+  gets none. The owner chose this (2026-12-06, on a design canvas) over the card opening in place and over picking the
+  state in the block picker, and the grey chip over a dashed one without values and over one shown only on hover.
+  Offered by property name, so modded blocks reusing them work: facing, axis, half, type, waterlogged, layers, age,
+  rotation, bites, candles, pickles; the rest only in Advanced, under their own names. Leaves stay as the game has them,
+  decaying unless the player sets `persistent` in Advanced: kept from decaying by Flatgen, every leaves layer would need
+  the data pack and its question (the owner's choice, 2026-12-06). Picking a two-block plant makes the layer its lower
+  half and adds its upper half above.
 - **Codes.** A stated layer is written as `block[property=value,…]`, the syntax of the game's commands, which Flatgen's
   paste reads; a code without states stays exactly the game's.
 - **Done.** While a layer has a state, a "Data pack" notice after undo and redo says, in its tooltip: "Advanced layer

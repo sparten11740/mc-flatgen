@@ -122,6 +122,20 @@ public final class BlockSides {
         look.angled().forEach(placed -> drawPlaced(graphics, look, placed, fluidColor, new float[] {x, y, size, size}));
     }
 
+    /**
+     * Whether the block looks different with the property at each of these values, the rest of its state as it comes:
+     * its model's faces differ, or whether it holds water.
+     */
+    public static boolean looksDiffer(String block, String property, List<String> values) {
+        return values.stream().map(value -> BlockStates.state(block, Map.of(property, value)))
+                .map(state -> new Appearance(BlockModels.faces(state), state.getFluidState().isEmpty()))
+                .distinct().count() > 1;
+    }
+
+    /** What a block in a state looks like, for telling states apart: its model's faces and whether it is dry. */
+    private record Appearance(List<ModelFace> faces, boolean dry) {
+    }
+
     private static ItemStack itemOf(String block) {
         ResourceLocation location = ResourceLocation.tryParse(block);
         return location == null ? ItemStack.EMPTY
