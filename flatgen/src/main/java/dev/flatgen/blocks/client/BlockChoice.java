@@ -5,6 +5,7 @@ import dev.flatgen.blocks.rules.SetBlock;
 import dev.flatgen.editor.client.panel.EditorContext;
 import dev.flatgen.editor.rules.EditorState;
 import dev.flatgen.mc.BlockCatalog;
+import dev.flatgen.mc.BlockStates;
 import dev.flatgen.preset.rules.Layer;
 import java.util.List;
 import java.util.Optional;
@@ -24,7 +25,7 @@ public final class BlockChoice {
     public static void pick(EditorContext editor) {
         EditorState state = editor.shown();
         open(editor, Optional.of(state.layers().get(state.selected()).block()),
-                block -> editor.apply(new SetBlock(block)));
+                block -> editor.apply(new SetBlock(block, BlockStates.properties(block))));
     }
 
     /**

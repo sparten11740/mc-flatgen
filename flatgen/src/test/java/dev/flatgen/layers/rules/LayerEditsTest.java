@@ -9,6 +9,7 @@ import dev.flatgen.preset.rules.Dimension;
 import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.preset.rules.TestPresets;
+import dev.flatgen.states.rules.TestBlocks;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -131,5 +132,30 @@ class LayerEditsTest {
     private static int height(EditorState state) {
         Preset preset = state.preset();
         return preset.layers().get(state.selected()).height();
+    }
+
+    @Test
+    void setsAPropertyOfTheSelectedLayersStateAndDropsItAgainAtTheBlocksValue() {
+        EditorState stairs = new EditorState(TestPresets.TALL_FLAT.withLayers(List.of(new Layer("minecraft:oak_stairs",
+                2))), Dimension.OVERWORLD, 0);
+        EditorState east = new LayerEdits.SetState("facing", "east", TestBlocks.STAIRS).apply(stairs, OVERWORLD);
+        assertEquals(new Layer("minecraft:oak_stairs", 2, Map.of("facing", "east")), east.preset().layers().get(0));
+        EditorState wet = new LayerEdits.SetState("waterlogged", "true", TestBlocks.STAIRS).apply(east, OVERWORLD);
+        assertEquals(Map.of("facing", "east", "waterlogged", "true"), wet.preset().layers().get(0).state());
+        EditorState back = new LayerEdits.SetState("facing", "north", TestBlocks.STAIRS).apply(wet, OVERWORLD);
+        assertEquals(Map.of("waterlogged", "true"), back.preset().layers().get(0).state());
+        assertSame(back, new LayerEdits.SetState("facing", "up", TestBlocks.STAIRS).apply(back, OVERWORLD));
+        assertEquals(new Layer("minecraft:oak_stairs", 2),
+                new LayerEdits.ClearState().apply(back, OVERWORLD).preset().layers().get(0));
+    }
+
+    @Test
+    void addsATwoBlockPlantWithItsUpperHalfAboveItSelected() {
+        EditorState added = new LayerEdits.Insert("minecraft:tall_grass", 4, TestBlocks.TALL_GRASS)
+                .apply(STONE, OVERWORLD);
+        List<Layer> layers = added.preset().layers();
+        assertEquals(new Layer("minecraft:tall_grass", 1), layers.get(4));
+        assertEquals(new Layer("minecraft:tall_grass", 1, Map.of("half", "upper")), layers.get(5));
+        assertEquals(4, added.selected());
     }
 }

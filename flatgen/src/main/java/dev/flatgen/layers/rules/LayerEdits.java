@@ -4,8 +4,12 @@ import dev.flatgen.editor.rules.Edit;
 import dev.flatgen.editor.rules.EditorState;
 import dev.flatgen.editor.rules.World;
 import dev.flatgen.preset.rules.Layer;
+import dev.flatgen.states.rules.BlockProperties;
+import dev.flatgen.states.rules.Offered;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * The edits of the layer stack, each on the selected layer, each keeping the stack within the world: a change that
@@ -16,18 +20,67 @@ public final class LayerEdits {
     }
 
     /**
-     * Adds a layer one block deep of a block at a place in the stack, and selects it.
+     * Adds a layer one block deep of a block at a place in the stack, and selects it; a two-block plant brings its
+     * upper half along, a layer of its own above, where the world has room (F34).
      *
-     * @param block the block it is of, as the block picker picked it
-     * @param at    where it goes, counted from the bottom: 0 below every layer, the number of layers on top
+     * @param block      the block it is of, as the block picker picked it
+     * @param at         where it goes, counted from the bottom: 0 below every layer, the number of layers on top
+     * @param properties the block's properties
      */
-    public record Insert(String block, int at) implements Edit {
+    public record Insert(String block, int at, BlockProperties properties) implements Edit {
+        /** Adds a layer of a block whose properties are not known, so it brings nothing along. */
+        public Insert(String block, int at) {
+            this(block, at, BlockProperties.NONE);
+        }
+
         @Override
         public EditorState apply(EditorState state, World world) {
             if (state.height() >= world.height()) {
                 return state;
             }
-            return inserted(state, Math.max(0, Math.min(at, state.layers().size())), new Layer(block, 1));
+            int place = Math.max(0, Math.min(at, state.layers().size()));
+            EditorState added = inserted(state, place, new Layer(block, 1, Offered.half(properties, Offered.LOWER)));
+            return Offered.isTwoBlock(properties) && added.height() < world.height()
+                    ? inserted(added, place + 1, new Layer(block, 1, Offered.half(properties, Offered.UPPER)))
+                            .select(place)
+                    : added;
+        }
+    }
+
+    /**
+     * Sets a property of the selected layer's state; a value the block does not take changes nothing, and a value as
+     * the block comes leaves the property out, so a layer sitting as its block comes has no state (F34).
+     *
+     * @param property   the property's name
+     * @param value      its value
+     * @param properties the selected layer's block's properties
+     */
+    public record SetState(String property, String value, BlockProperties properties) implements Edit {
+        @Override
+        public EditorState apply(EditorState state, World world) {
+            if (state.selected() < 0 || !properties.allows(property, value)) {
+                return state;
+            }
+            Layer layer = state.layers().get(state.selected());
+            Map<String, String> next = new TreeMap<>(layer.state());
+            next.put(property, value);
+            List<Layer> layers = new ArrayList<>(state.layers());
+            layers.set(state.selected(), new Layer(layer.block(), layer.height(), properties.kept(next)));
+            return state.withLayers(layers, state.selected());
+        }
+    }
+
+    /** Puts the selected layer back as its block comes, without a state (F34). */
+    public record ClearState() implements Edit {
+        @Override
+        public EditorState apply(EditorState state, World world) {
+            if (state.selected() < 0) {
+                return state;
+            }
+            Layer layer = state.layers().get(state.selected());
+            List<Layer> layers = new ArrayList<>(state.layers());
+            layers.set(state.selected(), new Layer(layer.block(), layer.height()));
+            return state.withLayers(layers, state.selected());
         }
     }
 

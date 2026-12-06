@@ -21,6 +21,7 @@ import dev.flatgen.editor.client.panel.EditorContext;
 import dev.flatgen.editor.rules.Edit;
 import dev.flatgen.layers.rules.LayerEdits;
 import dev.flatgen.mc.Biomes;
+import dev.flatgen.mc.BlockStates;
 import dev.flatgen.mc.Names;
 import dev.flatgen.preset.rules.Layer;
 import java.util.ArrayList;
@@ -90,7 +91,8 @@ final class LayerCards {
 
     /** Opens the block picker, then adds a layer of the block picked at a place, as one step to undo. */
     static void insert(EditorContext editor, int at) {
-        BlockChoice.choose(editor, block -> editor.apply(new LayerEdits.Insert(block, at)));
+        BlockChoice.choose(editor,
+                block -> editor.apply(new LayerEdits.Insert(block, at, BlockStates.properties(block))));
     }
 
     /** The row above the cards that adds a layer on top. */
