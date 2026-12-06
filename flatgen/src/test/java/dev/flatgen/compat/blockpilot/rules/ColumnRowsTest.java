@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import dev.flatgen.client.gui.rules.Rect;
 import dev.flatgen.editor.rules.EditorState;
 import dev.flatgen.preset.rules.Dimension;
+import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.preset.rules.TestPresets;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** What flatgen:column reports of each layer. */
@@ -26,6 +28,7 @@ class ColumnRowsTest {
     void saysEachLayersBlockYsAndWhereItIsDrawn() {
         ReportRow stone = ColumnRows.of(TOP_SELECTED, -64, BOUNDS).get(2);
         assertEquals("minecraft:stone", stone.fields().get("block"));
+        assertEquals("", stone.fields().get("state"));
         assertEquals(100, stone.fields().get("height"));
         assertEquals(-63, stone.fields().get("from_y"));
         assertEquals(36, stone.fields().get("to_y"));
@@ -37,5 +40,13 @@ class ColumnRowsTest {
     void marksTheSelectedLayer() {
         ReportRow grass = ColumnRows.of(TOP_SELECTED, -64, BOUNDS).get(0);
         assertEquals(true, grass.fields().get("selected"));
+    }
+
+    @Test
+    void saysALayersStateAsTheGamesCommandsWriteIt() {
+        EditorState stairs = new EditorState(TestPresets.TALL_FLAT.withLayers(List.of(new Layer("minecraft:oak_stairs",
+                1, Map.of("waterlogged", "true", "facing", "east")))), Dimension.OVERWORLD, 0);
+        ReportRow row = ColumnRows.of(stairs, -64, List.of(new Rect(0, 0, 10, 10))).get(0);
+        assertEquals("facing=east,waterlogged=true", row.fields().get("state"));
     }
 }

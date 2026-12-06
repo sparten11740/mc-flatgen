@@ -33,6 +33,8 @@ public final class ColumnRows {
         int topY = bottomY + layer.height() - 1;
         Map<String, Object> fields = new LinkedHashMap<>();
         fields.put("block", layer.block());
+        fields.put("state", String.join(",", layer.state().entrySet().stream()
+                .map(property -> property.getKey() + "=" + property.getValue()).toList()));
         fields.put("height", layer.height());
         fields.put("from_y", bottomY);
         fields.put("to_y", topY);
