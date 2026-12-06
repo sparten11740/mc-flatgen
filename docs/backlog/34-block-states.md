@@ -1,6 +1,6 @@
 # F34 Block states on layers
 
-Milestone: after v1 · Release: v1.x · Status: doing · Depends on: F21, F22
+Milestone: after v1 · Release: v1.x · Status: done · Depends on: F21, F22
 
 ## Why
 
@@ -18,7 +18,7 @@ crops. The game's superflat settings keep only a block per layer, always in its 
 - [x] Copying and pasting a code keeps states; a code without them stays the game's.
 - [x] Missing properties are found and offered like missing blocks; exports say what they cannot carry.
 - [x] `docs/pack-authors.md` describes a layer's `properties` for presets in packs.
-- [ ] Tests and play tests on every node.
+- [x] Tests and play tests on every node.
 
 ## Design
 
@@ -108,3 +108,7 @@ owner was away.
     as they come, no pack folder and no experimental-settings question.
 
 ## Tests
+
+Played 2026-12-06 on Forge 1.20.1, Fabric 1.21.11 and NeoForge 26.3: a pasted stated code, a world from a stated
+preset, and its datapack export; the world, and a world made from the export, open on a vanilla server without
+Flatgen with every stated row, at the spawn and on new ground (one block at 1.20.1's export lay under a village).
