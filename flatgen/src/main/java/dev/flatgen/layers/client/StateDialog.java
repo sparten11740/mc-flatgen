@@ -49,8 +49,6 @@ final class StateDialog {
     private static final int FOOTER = 18;
     /** The properties of the blocks asked for, kept: a block's are the same for as long as the game runs. */
     private static final Map<String, BlockProperties> PROPERTIES = new HashMap<>();
-    /** Whether a block's property is pictured, by block and property: its values look different. */
-    private static final Map<String, Boolean> PICTURED = new HashMap<>();
 
     private StateDialog() {
     }
@@ -76,7 +74,7 @@ final class StateDialog {
     private static void open(EditorContext editor, int index) {
         editor.select(index);
         Component title = Component.translatable("flatgen.state.title", Names.block(layer(editor, index).block()));
-        editor.open(new DialogScreen(title, editor.screen(), WIDTH, new Content(editor, index)));
+        editor.open(new DialogScreen(title, editor.screen(), WIDTH, new Content(editor, index, new HashMap<>())));
     }
 
     /** What the chip says: the parts of {@link Offered#chip}, an arrow before a direction, a drop before water. */
@@ -137,7 +135,8 @@ final class StateDialog {
      * The dialog's parts: its header, the block in its state with its name and what the dialog is for; a row for
      * each property, its values as choices that wrap; and the way back to the block as it comes.
      */
-    private record Content(EditorContext editor, int index) implements DialogScreen.Content {
+    private record Content(EditorContext editor, int index, Map<String, Boolean> pictured)
+            implements DialogScreen.Content {
         @Override
         public int height(int width) {
             int rows = 0;
@@ -257,7 +256,7 @@ final class StateDialog {
         /** Whether the row's values show as pictures of the block, as they do where they make it look different. */
         private boolean pictured(Offered.Row row) {
             String block = layer().block();
-            return PICTURED.computeIfAbsent(block + "#" + row.name(),
+            return pictured.computeIfAbsent(block + "#" + row.name(),
                     key -> BlockSides.looksDiffer(block, row.name(), row.values()));
         }
 
