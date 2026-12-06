@@ -63,11 +63,12 @@ for the files of the data packs it writes), split the same way in each:
 | `<feature>/` | Game-facing code that is the same on every version. | Its `rules`, other features' public types, `mc/`, Minecraft classes that do not change between the versions built. |
 | `<feature>/client/` | The feature's widgets and screens. | Its feature, other features' public types, `client/gui/`, `mc/`. |
 | `client/gui/` | Flatgen's GUI toolkit (3.3). | Itself, `mc/` for drawing and input, `rules`, the root. |
+| `client/LoaderEvents` | The loader events Flatgen answers, which the platform halves forward and it hands to the features they concern. | Features and their client code. Only the platform halves depend on it. |
 | `mc/` | The game's API that may differ between versions, behind Flatgen's own names (3.2). | `rules` types, the root, Minecraft. Never a feature's game-facing or client code. |
 | `dev.flatgen` itself | `Flatgen`: what the whole mod names alike, such as its mod id. | Nothing of Flatgen's. Anything may depend on it but `rules`. |
 | `compat/<mod>/` | Optional integrations with other mods (Blockpilot's commands, F26), loaded only when the mod is there. | Anything but the platform halves. Only the platform halves depend on it. |
 | `platform/` | `ClientPlatform`, the interface shared code reaches loader hooks through, and its holder. | Nothing loader-specific. |
-| `platform/<loader>/` | Entry points, event wiring, the mixins only one loader needs (both loaders' one mixin, F18, is the editor's: `editor/client/mixin`). | Anything. Nothing depends on it. |
+| `platform/<loader>/` | Entry points, event wiring that forwards each event to `client/LoaderEvents`, the mixins only one loader needs (both loaders' one mixin, F18, is the editor's: `editor/client/mixin`). | Anything. Nothing depends on it. |
 
 The direction is always towards `rules`: platform → client → feature → `mc` → rules. A test reads the sources, imports
 and fully qualified names alike, and fails on a reference against this table (F00).

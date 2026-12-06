@@ -40,6 +40,9 @@ class BoundariesTest {
     private static final String VERSION_ADAPTERS = ROOT + ".mc";
     private static final String GUI_TOOLKIT = ROOT + ".client.gui";
     private static final String COMPAT = ROOT + ".compat";
+    private static final String LOADER_EVENTS = ROOT + ".client.LoaderEvents";
+    /** The GameTests' shared code, which their own platform halves register. */
+    private static final String GAME_TESTS = ROOT + ".gametest";
     /** The game's drawing and its own widgets, which only the toolkit and the version adapters use (plan 3.3). */
     private static final List<String> GAME_GUI = List.of(
             "net.minecraft.client.gui.GuiGraphics", "net.minecraft.client.gui.components.");
@@ -103,6 +106,19 @@ class BoundariesTest {
     void onlyPlatformHalvesDependOnIntegrations() {
         assertNone(file -> file.platformHalf().isEmpty() && !isUnder(file.packageName(), COMPAT),
                 (file, reference) -> isUnder(packageOf(reference), COMPAT));
+    }
+
+    @Test
+    void platformHalvesForwardToLoaderEventsAndNameNoFeature() {
+        assertNone(file -> file.platformHalf().isPresent(), (file, reference) -> isOwn(reference)
+                && !reference.equals(LOADER_EVENTS) && !packageOf(reference).equals(ROOT)
+                && List.of(PLATFORM, COMPAT, VERSION_ADAPTERS, GAME_TESTS).stream()
+                        .noneMatch(allowed -> isUnder(packageOf(reference), allowed)));
+    }
+
+    @Test
+    void onlyPlatformHalvesDependOnLoaderEvents() {
+        assertNone(file -> file.platformHalf().isEmpty(), (file, reference) -> reference.equals(LOADER_EVENTS));
     }
 
     @Test

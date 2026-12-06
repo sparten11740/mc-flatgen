@@ -1,6 +1,6 @@
 package dev.flatgen.platform.fabric.mixin;
 
-import dev.flatgen.options.FirstStarts;
+import dev.flatgen.client.LoaderEvents;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.server.MinecraftServer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,9 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(IntegratedServer.class)
 public abstract class IntegratedServerMixin {
     @Inject(method = "initServer", at = @At("RETURN"))
-    private void flatgen$runFirstStartEffects(CallbackInfoReturnable<Boolean> callback) {
+    private void flatgen$serverStarted(CallbackInfoReturnable<Boolean> callback) {
         if (callback.getReturnValueZ()) {
-            FirstStarts.serverStarted((MinecraftServer) (Object) this);
+            LoaderEvents.serverStarted((MinecraftServer) (Object) this);
         }
     }
 }

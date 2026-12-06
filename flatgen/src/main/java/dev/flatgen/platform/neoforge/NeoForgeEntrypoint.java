@@ -1,9 +1,8 @@
 package dev.flatgen.platform.neoforge;
 
 import dev.flatgen.Flatgen;
+import dev.flatgen.client.LoaderEvents;
 import dev.flatgen.compat.blockpilot.BlockpilotSupport;
-import dev.flatgen.library.client.DefaultPresets;
-import dev.flatgen.options.FirstStarts;
 import dev.flatgen.platform.ClientPlatform;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
@@ -23,13 +22,13 @@ public final class NeoForgeEntrypoint {
                 .ifPresent(blockpilot -> BlockpilotSupport.installed(blockpilot.getModInfo().getVersion().toString()));
     }
 
-    /** Runs the first-start effects of the world just created, if the integrated server started is that world's. */
+    /** Tells Flatgen of a server that started. */
     private static void serverStarted(ServerStartedEvent event) {
-        FirstStarts.serverStarted(event.getServer());
+        LoaderEvents.serverStarted(event.getServer());
     }
 
-    /** Lets the default preset watch a Create World screen that opened. */
+    /** Tells Flatgen of a screen that opened. */
     private static void screenOpened(ScreenEvent.Init.Post event) {
-        DefaultPresets.screenOpened(event.getScreen());
+        LoaderEvents.screenOpened(event.getScreen());
     }
 }
