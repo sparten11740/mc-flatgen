@@ -3,6 +3,13 @@
 What changed for players in each release, in a few lines a player reads. A release's notes on CurseForge and GitHub
 are its section here ([docs/release/releasing.md](docs/release/releasing.md)).
 
+## 1.3.0 (2026-12-06)
+
+- Layers can keep block states, such as stairs facing a way or waterlogged slabs
+- New Create world button in the editor
+- Tidier buttons and icons
+- Copy improvements & other UI nits
+
 ## 1.2.0 (2026-12-04)
 
 - Now also runs on Minecraft 1.21 with NeoForge
