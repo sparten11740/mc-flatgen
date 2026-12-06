@@ -10,6 +10,7 @@ import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.preset.rules.TestPresets;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Each layer edit on the selected layer, kept within the world. */
@@ -111,6 +112,20 @@ class LayerEditsTest {
         assertSame(empty, new LayerEdits.Remove().apply(empty, OVERWORLD));
         assertSame(empty, new LayerEdits.SetHeight(3).apply(empty, OVERWORLD));
         assertSame(empty, new LayerEdits.Duplicate().apply(empty, OVERWORLD));
+    }
+
+    @Test
+    void keepsTheSelectedLayersStateThroughCopiesAndHeights() {
+        Map<String, String> east = Map.of("facing", "east");
+        EditorState stairs = new EditorState(TestPresets.TALL_FLAT.withLayers(List.of(
+                new Layer("minecraft:bedrock", 1), new Layer("minecraft:oak_stairs", 2, east))),
+                Dimension.OVERWORLD, 1);
+        assertEquals(new Layer("minecraft:oak_stairs", 2, east),
+                new LayerEdits.Duplicate().apply(stairs, OVERWORLD).preset().layers().get(2));
+        assertEquals(new Layer("minecraft:oak_stairs", 5, east),
+                new LayerEdits.SetHeight(5).apply(stairs, OVERWORLD).preset().layers().get(1));
+        assertEquals(new Layer("minecraft:oak_stairs", 3, east),
+                new LayerEdits.ChangeHeight(1).apply(stairs, OVERWORLD).preset().layers().get(1));
     }
 
     private static int height(EditorState state) {

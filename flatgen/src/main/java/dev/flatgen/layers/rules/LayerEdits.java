@@ -40,7 +40,7 @@ public final class LayerEdits {
                 return state;
             }
             Layer layer = state.layers().get(state.selected());
-            Layer copy = new Layer(layer.block(), Math.min(layer.height(), room));
+            Layer copy = layer.withHeight(Math.min(layer.height(), room));
             return inserted(state, state.selected(), copy).select(state.selected() + 1);
         }
     }
@@ -89,7 +89,7 @@ public final class LayerEdits {
             }
             int clamped = Math.max(1, Math.min(room(state, world), height));
             List<Layer> layers = new ArrayList<>(state.layers());
-            layers.set(state.selected(), new Layer(layers.get(state.selected()).block(), clamped));
+            layers.set(state.selected(), layers.get(state.selected()).withHeight(clamped));
             return state.withLayers(layers, state.selected());
         }
     }

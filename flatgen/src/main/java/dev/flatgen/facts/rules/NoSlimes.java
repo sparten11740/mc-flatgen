@@ -24,7 +24,7 @@ public record NoSlimes() implements Edit {
             return state;
         }
         int thickest = thickestInBetween(layers);
-        layers.set(thickest, new Layer(layers.get(thickest).block(), layers.get(thickest).height() + added));
+        layers.set(thickest, layers.get(thickest).withHeight(layers.get(thickest).height() + added));
         return state.withLayers(layers, state.selected());
     }
 

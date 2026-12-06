@@ -70,6 +70,14 @@ class VanillaSettingsTest {
         assertEquals("#minecraft:villages", VanillaSettings.toJson(preset).get("structure_overrides").getAsString());
     }
 
+    @Test
+    void writesALayersBlockToTheGameWithoutItsState() {
+        Preset stairs = TestPresets.TALL_FLAT.withLayers(List.of(
+                new Layer("minecraft:oak_stairs", 2, Map.of("facing", "east"))));
+        JsonObject layer = VanillaSettings.toJson(stairs).getAsJsonArray("layers").get(0).getAsJsonObject();
+        assertEquals(json("{\"block\": \"minecraft:oak_stairs\", \"height\": 2}"), layer);
+    }
+
     private static JsonObject json(String text) {
         return JsonParser.parseString(text).getAsJsonObject();
     }

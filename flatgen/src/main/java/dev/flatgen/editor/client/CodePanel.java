@@ -57,7 +57,7 @@ final class CodePanel implements EditorPanel {
     private static List<Layer> topLayers(EditorContext editor) {
         List<Layer> layers = editor.shown().layers();
         return layers.subList(Math.max(0, layers.size() - PICTURED_LAYERS), layers.size()).stream()
-                .map(layer -> new Layer(layer.block(), 1)).toList();
+                .map(layer -> layer.withHeight(1)).toList();
     }
 
     /** Puts the game's superflat code for the layers and biome on the clipboard. */

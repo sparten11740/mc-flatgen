@@ -9,6 +9,7 @@ import dev.flatgen.preset.rules.Dimension;
 import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.preset.rules.TestPresets;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Raising the surface out of slime chunks' reach. */
@@ -50,5 +51,15 @@ class NoSlimesTest {
         assertSame(tall, new NoSlimes().apply(tall, OVERWORLD));
         EditorState empty = new EditorState(TestPresets.TALL_FLAT.withLayers(List.of()), Dimension.OVERWORLD, -1);
         assertSame(empty, new NoSlimes().apply(empty, OVERWORLD));
+    }
+
+    @Test
+    void keepsTheStateOfTheLayerItThickens() {
+        Map<String, String> sideways = Map.of("axis", "x");
+        EditorState logs = new EditorState(TestPresets.TALL_FLAT.withLayers(List.of(
+                new Layer("minecraft:bedrock", 1), new Layer("minecraft:oak_log", 3, sideways),
+                new Layer("minecraft:grass_block", 1))), Dimension.OVERWORLD, 2);
+        assertEquals(new Layer("minecraft:oak_log", 3 + 99, sideways),
+                new NoSlimes().apply(logs, OVERWORLD).preset().layers().get(1));
     }
 }

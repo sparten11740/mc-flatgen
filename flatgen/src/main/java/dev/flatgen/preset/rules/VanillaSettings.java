@@ -30,7 +30,7 @@ public final class VanillaSettings {
     /** The game's settings JSON for a preset. */
     public static JsonObject toJson(Preset preset) {
         JsonObject settings = new JsonObject();
-        settings.add(LAYERS, LayerJson.write(preset.layers()));
+        settings.add(LAYERS, LayerJson.write(blocksOnly(preset.layers())));
         settings.addProperty(BIOME, preset.biome());
         settings.addProperty(LAKES, preset.lakes());
         settings.addProperty(FEATURES, preset.decorations());
@@ -50,6 +50,11 @@ public final class VanillaSettings {
                 JsonFields.bool(settings, LAKES, false, problems),
                 Map.of());
         return new PresetReading(preset, problems);
+    }
+
+    /** The layers as the game keeps them: a block and a height, each block as it is by default. */
+    private static List<Layer> blocksOnly(List<Layer> layers) {
+        return layers.stream().map(layer -> new Layer(layer.block(), layer.height())).toList();
     }
 
     private static JsonElement structureOverrides(List<String> sets) {

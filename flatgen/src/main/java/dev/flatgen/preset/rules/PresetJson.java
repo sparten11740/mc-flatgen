@@ -16,8 +16,12 @@ import java.util.Optional;
  * wrong kind is noted and gets its default, and keys a later release added are left alone.
  */
 public final class PresetJson {
-    /** The format this release writes; a file of a later format is still read, as far as it goes. */
-    public static final int FORMAT = 1;
+    /**
+     * The newest format this release reads and writes, 2 for a file with block states (F34); a file without them is
+     * written as format 1, which earlier releases read whole. A later format is still read, as far as it goes.
+     */
+    public static final int FORMAT = 2;
+    private static final int WITHOUT_STATES = 1;
     /** The icon of a preset that names none, nor any layer. */
     static final String DEFAULT_ICON = "minecraft:grass_block";
 
@@ -64,7 +68,7 @@ public final class PresetJson {
     /** A preset as its file holds it. */
     public static String write(Preset preset) {
         JsonObject root = new JsonObject();
-        root.addProperty(FORMAT_KEY, FORMAT);
+        root.addProperty(FORMAT_KEY, preset.hasStates() ? FORMAT : WITHOUT_STATES);
         root.addProperty(NAME, preset.name());
         root.addProperty(ICON, preset.icon());
         root.add(LAYERS, LayerJson.write(preset.layers()));

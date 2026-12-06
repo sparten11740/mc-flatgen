@@ -1,9 +1,12 @@
 package dev.flatgen.preset.rules;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonParser;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -11,6 +14,10 @@ import org.junit.jupiter.api.Test;
 
 /** Flatgen's preset files: what one release writes, every later one reads, and a broken part never breaks the rest. */
 class PresetJsonTest {
+    /** Bedrock under oak stairs facing east under water. */
+    private static final Preset STAIRS = TestPresets.TALL_FLAT.withLayers(List.of(new Layer("minecraft:bedrock", 1),
+            new Layer("minecraft:oak_stairs", 1, Map.of("facing", "east", "waterlogged", "true"))));
+
     @Test
     void readsWhatItWrites() {
         PresetReading reading = PresetJson.read(PresetJson.write(TestPresets.TALL_FLAT));
@@ -114,8 +121,9 @@ class PresetJsonTest {
 
     @Test
     void ignoresKeysOfALaterReleaseAndSaysItIsNewer() {
-        PresetReading reading = PresetJson.read("{\"format\": 2, \"layers\": [], \"sky\": \"purple\"}");
-        assertEquals(List.of("written by a later Flatgen (format 2), so what is new in it was left out"),
+        int later = PresetJson.FORMAT + 1;
+        PresetReading reading = PresetJson.read("{\"format\": " + later + ", \"layers\": [], \"sky\": \"purple\"}");
+        assertEquals(List.of("written by a later Flatgen (format " + later + "), so what is new in it was left out"),
                 reading.problems());
     }
 
@@ -132,5 +140,42 @@ class PresetJsonTest {
     void refusesTextThatIsNotAJsonObject() {
         assertThrows(IllegalArgumentException.class, () -> PresetJson.read("layers: stone"));
         assertThrows(IllegalArgumentException.class, () -> PresetJson.read("[]"));
+    }
+
+    @Test
+    void readsWhatItWritesOfALayersPropertiesAndWritesNoneForAPlainLayer() {
+        String file = PresetJson.write(STAIRS);
+        assertEquals(STAIRS, PresetJson.read(file).preset());
+        assertEquals(List.of(), PresetJson.read(file).problems());
+        JsonArray layers = JsonParser.parseString(file).getAsJsonObject().getAsJsonArray("layers");
+        assertFalse(layers.get(0).getAsJsonObject().has("properties"));
+        assertEquals(JsonParser.parseString("{\"facing\": \"east\", \"waterlogged\": \"true\"}"),
+                layers.get(1).getAsJsonObject().get("properties"));
+    }
+
+    @Test
+    void writesFormatTwoOnlyForAFileWithBlockStatesWhichEarlierReleasesWouldLoseOnSaving() {
+        assertEquals(1, JsonParser.parseString(PresetJson.write(TestPresets.TALL_FLAT)).getAsJsonObject().get("format")
+                .getAsInt());
+        assertEquals(2, JsonParser.parseString(PresetJson.write(STAIRS)).getAsJsonObject().get("format").getAsInt());
+        Preset stairsInTheNether = TestPresets.TALL_FLAT.withStack(Dimension.NETHER,
+                Optional.of(new Stack(STAIRS.layers(), "minecraft:nether_wastes")));
+        assertEquals(2, JsonParser.parseString(PresetJson.write(stairsInTheNether)).getAsJsonObject().get("format")
+                .getAsInt());
+    }
+
+    @Test
+    void leavesOutAPropertyThatIsNotTextOrPropertiesThatAreNotAnObjectAndSaysWhere() {
+        String file = """
+                {"layers": [
+                  {"block": "minecraft:oak_stairs", "height": 1, "properties": {"facing": "east", "waterlogged": true}},
+                  {"block": "minecraft:snow", "height": 1, "properties": "deep"}]}
+                """;
+        PresetReading reading = PresetJson.read(file);
+        assertEquals(List.of(new Layer("minecraft:oak_stairs", 1, Map.of("facing", "east")),
+                new Layer("minecraft:snow", 1)), reading.preset().layers());
+        assertEquals(List.of("layer 1's waterlogged should be text, so it was left out",
+                "layer 2's properties should be an object of names and values, so they were left out"),
+                reading.problems());
     }
 }

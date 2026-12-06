@@ -122,4 +122,10 @@ public record Preset(String name, String icon, List<Layer> layers, String biome,
     public int height() {
         return Layer.total(layers);
     }
+
+    /** Whether a layer of any of its stacks has a block state. */
+    public boolean hasStates() {
+        return layers.stream().anyMatch(Layer::hasState)
+                || stacks.values().stream().flatMap(stack -> stack.layers().stream()).anyMatch(Layer::hasState);
+    }
 }
