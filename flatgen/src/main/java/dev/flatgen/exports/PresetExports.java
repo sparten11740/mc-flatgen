@@ -13,8 +13,6 @@ import dev.flatgen.options.PresetAtDone;
 import dev.flatgen.options.rules.WorldOption;
 import dev.flatgen.preset.rules.Dimension;
 import dev.flatgen.preset.rules.Preset;
-import dev.flatgen.preset.rules.Stack;
-import dev.flatgen.states.rules.BiomeCopy;
 import dev.flatgen.states.rules.StatePack;
 import dev.flatgen.states.rules.StatedPresets;
 import java.io.ByteArrayOutputStream;
@@ -42,7 +40,6 @@ public final class PresetExports {
     /** The folder of config/flatgen exports are written to. */
     private static final String FOLDER = "exports";
     private static final String ZIP = ".zip";
-    private static final String PACK_MCMETA = "pack.mcmeta";
 
     private PresetExports() {
     }
@@ -68,27 +65,21 @@ public final class PresetExports {
             List<WorldOption> installed) {
         Preset world = StatedPresets.forTheWorld(preset);
         Preset onOwnBiomes = StatedPresets.onOwnBiomes(world);
+        Map<String, String> copies = new TreeMap<>();
+        StatedExports.copies(world).forEach((dimension, copy) -> copies.put(stem(dimension), copy));
         String worldPreset = StatedExports.onCopies(Exports.worldPreset(PresetAtDone.settings(onOwnBiomes, registries,
-                installed), FlatSettings.otherDimensions(onOwnBiomes, registries), registries), copies(world));
-        Map<String, String> extras = new TreeMap<>();
-        if (preset.hasStates()) {
-            extras.putAll(StatePack.of(DataPacks.packFormats(), StateBiomes.parts(preset, registries)).files());
-            extras.remove(PACK_MCMETA);
-        }
+                installed), FlatSettings.otherDimensions(onOwnBiomes, registries), registries), copies);
+        Map<String, String> extras = preset.hasStates()
+                ? StatePack.of(DataPacks.packFormats(), StateBiomes.parts(preset, registries)).dataFiles() : Map.of();
         Map<String, String> files = DatapackFiles.of(new DatapackFiles.Pack(DataPacks.packFormats(), id, preset.name(),
                 worldPreset, extras));
         Path zip = folder().resolve(id + ZIP);
         return ConfigFiles.write(zip, zipped(files)) ? Optional.of(zip) : Optional.empty();
     }
 
-    /** Each dimension's copy of its biome, by the id of the dimension's stem, where the world stands on one. */
-    private static Map<String, String> copies(Preset world) {
-        Map<String, String> copies = new TreeMap<>();
-        for (Dimension dimension : Dimension.values()) {
-            world.stack(dimension).map(Stack::biome).filter(biome -> BiomeCopy.copied(biome).isPresent())
-                    .ifPresent(copy -> copies.put(WorldTypes.stemKey(dimension).location().toString(), copy));
-        }
-        return copies;
+    /** The id of a dimension's stem among a world's dimensions, as {@code minecraft:the_nether}. */
+    private static String stem(Dimension dimension) {
+        return WorldTypes.stemKey(dimension).location().toString();
     }
 
     /** Files, by path, as a zip's bytes; made in memory, which never fails to be written to. */

@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.flatgen.preset.rules.Dimension;
+import dev.flatgen.preset.rules.Preset;
+import dev.flatgen.preset.rules.TestPresets;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -24,5 +27,12 @@ class StatedExportsTest {
         assertEquals(true, settings.get("features").getAsBoolean());
         assertEquals("nether", preset.getAsJsonObject("dimensions").getAsJsonObject("minecraft:the_nether")
                 .getAsJsonObject("generator").get("settings").getAsString());
+    }
+
+    @Test
+    void namesEachDimensionsCopyWhereTheWorldStandsOnOne() {
+        Preset world = TestPresets.TALL_FLAT.withBiome("flatgen:overworld/minecraft/plains");
+        assertEquals(Map.of(Dimension.OVERWORLD, "flatgen:overworld/minecraft/plains"), StatedExports.copies(world));
+        assertEquals(Map.of(), StatedExports.copies(TestPresets.TALL_FLAT));
     }
 }

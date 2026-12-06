@@ -3,6 +3,11 @@ package dev.flatgen.exports.rules;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.flatgen.json.rules.JsonFields;
+import dev.flatgen.preset.rules.Dimension;
+import dev.flatgen.preset.rules.Preset;
+import dev.flatgen.preset.rules.Stack;
+import dev.flatgen.states.rules.BiomeCopy;
+import java.util.EnumMap;
 import java.util.Map;
 
 /**
@@ -12,6 +17,16 @@ import java.util.Map;
  */
 public final class StatedExports {
     private StatedExports() {
+    }
+
+    /** Each dimension's copy of its biome, where the world, as {@code StatedPresets.forTheWorld} gives it, has one. */
+    public static Map<Dimension, String> copies(Preset world) {
+        Map<Dimension, String> copies = new EnumMap<>(Dimension.class);
+        for (Dimension dimension : Dimension.values()) {
+            world.stack(dimension).map(Stack::biome).filter(biome -> BiomeCopy.copied(biome).isPresent())
+                    .ifPresent(copy -> copies.put(dimension, copy));
+        }
+        return copies;
     }
 
     /**

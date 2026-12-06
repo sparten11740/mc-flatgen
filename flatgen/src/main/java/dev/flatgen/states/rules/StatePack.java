@@ -23,6 +23,7 @@ public final class StatePack {
     public static final String DESCRIPTION = "Flatgen block layers";
     /** What the folder of such a pack is named from, so that an earlier one can be told and left out. */
     public static final String FOLDER_PREFIX = "flatgen-";
+    private static final String MCMETA = "pack.mcmeta";
     /** How the game names a pack in a folder of packs: by the folder, under this. */
     private static final String FOLDER_SOURCE = "file/";
     private static final int HASH_LENGTH = 12;
@@ -63,6 +64,13 @@ public final class StatePack {
         public String id() {
             return FOLDER_SOURCE + name;
         }
+
+        /** Its data files by path, without its {@code pack.mcmeta}, as another pack carries them along. */
+        public Map<String, String> dataFiles() {
+            Map<String, String> data = new TreeMap<>(files);
+            data.remove(MCMETA);
+            return data;
+        }
     }
 
     /** Whether a data pack's id is that of one of Flatgen's packs of stated layers. */
@@ -73,7 +81,7 @@ public final class StatePack {
     /** The pack of these parts for a game of these pack formats. */
     public static Folder of(PackFiles.Formats formats, List<Part> parts) {
         Map<String, String> files = new TreeMap<>();
-        files.put("pack.mcmeta", PackFiles.dataMcmeta(formats, DESCRIPTION));
+        files.put(MCMETA, PackFiles.dataMcmeta(formats, DESCRIPTION));
         Map<String, JsonArray> tags = new TreeMap<>();
         parts.forEach(part -> addPart(files, tags, part));
         tags.forEach((tag, values) -> files.put(PackFiles.path("tags/worldgen/biome", tag),
