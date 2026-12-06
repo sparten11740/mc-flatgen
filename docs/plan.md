@@ -53,9 +53,9 @@ Default, Amplified or other noise world types.
 ### 3.1 Packages and dependency direction
 
 Everything is under `dev.flatgen`. Each feature has its own package (`config`, `editor`, `preset`, `layers`, `blocks`,
-`biomes`, `facts`, `structures`, `options`, `library`, `templates`, `exports`, `dimensions`), and logic several features
-share has one of its own (`search` for the pickers' search, `json` for reading Flatgen's files, `packs` for the files of
-the data packs it writes), split the same way in each:
+`biomes`, `facts`, `structures`, `options`, `library`, `templates`, `exports`, `dimensions`, `states`), and logic
+several features share has one of its own (`search` for the pickers' search, `json` for reading Flatgen's files, `packs`
+for the files of the data packs it writes), split the same way in each:
 
 | Part | Holds | May depend on |
 |---|---|---|

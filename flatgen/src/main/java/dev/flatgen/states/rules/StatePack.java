@@ -1,0 +1,95 @@
+package dev.flatgen.states.rules;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import dev.flatgen.json.rules.JsonFields;
+import dev.flatgen.packs.rules.PackFiles;
+import dev.flatgen.preset.rules.Dimension;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * The data pack a world keeps its stated layers in (F34): its {@code pack.mcmeta} and each dimension's copy of its
+ * biome, with the copy's place in every tag the biome is in. Its folder is named for a hash of the files, so changed
+ * files are a pack the game takes as new and reloads.
+ */
+public final class StatePack {
+    /** How the game lists the pack. */
+    public static final String DESCRIPTION = "Flatgen block layers";
+    /** What the folder of such a pack is named from, so that an earlier one can be told and left out. */
+    public static final String FOLDER_PREFIX = "flatgen-";
+    private static final int HASH_LENGTH = 12;
+
+    private StatePack() {
+    }
+
+    /**
+     * A dimension's part of the pack.
+     *
+     * @param dimension   the dimension
+     * @param biome       the id of its biome, the one copied
+     * @param encoded     the biome as the game's codec writes it
+     * @param firstStep   the biome's own features of its first decoration step, each inline
+     * @param tags        the ids of the tags the biome is in
+     * @param fills       its stated rows' fills, each the game's {@code fill_layer} feature inline
+     * @param decorations whether the biome's own features stay
+     */
+    public record Part(Dimension dimension, String biome, JsonObject encoded, JsonArray firstStep, List<String> tags,
+            JsonArray fills, boolean decorations) {
+        public Part {
+            tags = List.copyOf(tags);
+        }
+    }
+
+    /**
+     * The pack's folder.
+     *
+     * @param name  the folder's name
+     * @param files the files' text, by path in the folder
+     */
+    public record Folder(String name, Map<String, String> files) {
+        public Folder {
+            files = Map.copyOf(files);
+        }
+    }
+
+    /** The pack of these parts for a game of these pack formats. */
+    public static Folder of(PackFiles.Formats formats, List<Part> parts) {
+        Map<String, String> files = new TreeMap<>();
+        files.put("pack.mcmeta", PackFiles.dataMcmeta(formats, DESCRIPTION));
+        Map<String, JsonArray> tags = new TreeMap<>();
+        parts.forEach(part -> addPart(files, tags, part));
+        tags.forEach((tag, values) -> files.put(PackFiles.path("tags/worldgen/biome", tag),
+                JsonFields.PRETTY.toJson(tag(values))));
+        return new Folder(FOLDER_PREFIX + hash(files), files);
+    }
+
+    private static void addPart(Map<String, String> files, Map<String, JsonArray> tags, Part part) {
+        String copy = BiomeCopy.id(part.dimension(), part.biome());
+        files.put(PackFiles.path("worldgen/biome", copy), JsonFields.PRETTY.toJson(
+                BiomeCopy.of(part.encoded(), part.firstStep(), part.fills(), part.decorations())));
+        part.tags().forEach(tag -> tags.computeIfAbsent(tag, unused -> new JsonArray()).add(copy));
+    }
+
+    private static JsonObject tag(JsonArray values) {
+        JsonObject tag = new JsonObject();
+        tag.addProperty("replace", false);
+        tag.add("values", values);
+        return tag;
+    }
+
+    private static String hash(Map<String, String> files) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            files.forEach((path, text) -> digest.update((path + "\n" + text + "\n").getBytes(StandardCharsets.UTF_8)));
+            return HexFormat.of().formatHex(digest.digest()).substring(0, HASH_LENGTH);
+        } catch (NoSuchAlgorithmException noSha) {
+            throw new IllegalStateException("this Java has no SHA-256", noSha);
+        }
+    }
+}
