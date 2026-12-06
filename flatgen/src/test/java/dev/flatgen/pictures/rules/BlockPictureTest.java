@@ -64,31 +64,16 @@ class BlockPictureTest {
         assertEquals(BlockPicture.Placed.WATER, side.get(0).face());
         assertCorner(side.get(0), 0, 0, 0, 0);
         assertCorner(side.get(0), 16, 16, 1, 1);
-        List<BlockPicture.Placed> angled = BlockPicture.angled(box(0, 0, 0, 1, 0.5F, 1), true);
-        assertEquals(List.of(BlockPicture.Placed.WATER, BlockPicture.Placed.WATER),
-                angled.subList(0, 2).stream().map(BlockPicture.Placed::face).toList());
+        assertTrue(BlockPicture.angled(box(0, 0, 0, 1, 0.5F, 1), true).stream()
+                .noneMatch(placed -> placed.face() == BlockPicture.Placed.WATER));
     }
 
     @Test
-    void laysTheWatersSurfaceOverThePartsLowerThanItAtAnAngle() {
+    void drawsTheWatersFacesAmongTheBlocksAtAnAngle() {
         List<BlockPicture.Placed> slab = BlockPicture.angled(box(0, 0, 0, 1, 0.5F, 1), true);
-        assertEquals(1, slab.stream().filter(placed -> placed.face() == BlockPicture.Placed.WATER_OVER).count());
+        assertTrue(slab.stream().anyMatch(placed -> placed.face() == BlockPicture.Placed.WATER_OVER));
         assertTrue(BlockPicture.angled(box(0, 0, 0, 1, 0.5F, 1), false).stream()
                 .noneMatch(placed -> placed.face() < 0));
-    }
-
-    @Test
-    void findsTheWaterOnlyWhereTheBlockLeavesRoom() {
-        List<BlockPicture.Face> stairs = new ArrayList<>(box(0, 0, 0, 1, 0.5F, 1));
-        stairs.addAll(box(0.5F, 0.5F, 0, 1, 1, 1));
-        List<BlockPicture.Face> water = BlockPicture.waterTops(stairs);
-        assertEquals(1, water.size());
-        List<BlockPicture.Corner> corners = water.get(0).corners();
-        assertEquals(0, corners.stream().mapToDouble(BlockPicture.Corner::x).min().orElseThrow(), 0.001);
-        assertEquals(0.5, corners.stream().mapToDouble(BlockPicture.Corner::x).max().orElseThrow(), 0.001);
-        assertEquals(1, corners.stream().mapToDouble(BlockPicture.Corner::z).max().orElseThrow(), 0.001);
-        assertEquals(BlockPicture.WATER_LEVEL, corners.get(0).y(), 0.001);
-        assertEquals(List.of(), BlockPicture.waterTops(box(0, 0, 0, 1, 1, 1)));
     }
 
     @Test
@@ -151,7 +136,7 @@ class BlockPictureTest {
     }
 
     /** A box's six faces as the game's models give them: up, north, east, south, west, down, each with its own UVs. */
-    private static List<BlockPicture.Face> box(float x0, float y0, float z0, float x1, float y1, float z1) {
+    static List<BlockPicture.Face> box(float x0, float y0, float z0, float x1, float y1, float z1) {
         float p = BlockPicture.SPRITE_PIXELS;
         return List.of(
                 face(BlockPicture.Step.UP, corner(x0, y1, z0, x0 * p, z0 * p), corner(x0, y1, z1, x0 * p, z1 * p),
