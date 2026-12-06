@@ -31,7 +31,7 @@ public final class StateChip implements Control {
      * One thing the chip says: a small picture, if it has one, and words.
      *
      * @param icon   the name of the line icon before the words, if any
-     * @param words  the words
+     * @param words  the words; none for a picture that says it alone
      * @param spoken what the narrator says for it, as words where the chip shows letters
      */
     public record Part(Optional<String> icon, Component words, Component spoken) {
@@ -58,7 +58,7 @@ public final class StateChip implements Control {
         int width = 2 * PADDING + GAP + PICTURE;
         for (int index = 0; index < parts.size(); index++) {
             Part part = parts.get(index);
-            width += textWidth.applyAsInt(part.words()) + (part.icon().isPresent() ? PICTURE + GAP : 0)
+            width += textWidth.applyAsInt(part.words()) + (part.icon().isPresent() ? PICTURE + gapAfter(part) : 0)
                     + (index > 0 ? textWidth.applyAsInt(BETWEEN) : 0);
         }
         return width;
@@ -105,11 +105,16 @@ public final class StateChip implements Control {
         }
         if (part.icon().isPresent() && at + PICTURE <= end) {
             canvas.sprite(Look.icon(part.icon().get()), new Rect(at, pictureY, PICTURE, PICTURE));
-            at += PICTURE + GAP;
+            at += PICTURE + gapAfter(part);
         }
         Component shown = canvas.fitted(part.words(), Math.max(0, end - at), TextStyle.BODY);
         canvas.text(shown, at, textY, color);
         return shown.getString().equals(part.words().getString()) ? at + canvas.textWidth(shown, TextStyle.BODY) : end;
+    }
+
+    /** The space after a part's picture: none for a picture that stands alone, without words. */
+    private static int gapAfter(Part part) {
+        return part.words().getString().isEmpty() ? 0 : GAP;
     }
 
     /** The words the chip says, one string. */

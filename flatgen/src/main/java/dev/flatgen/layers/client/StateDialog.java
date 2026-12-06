@@ -89,7 +89,7 @@ final class StateDialog {
                 .map(StateDialog::part).toList();
     }
 
-    /** A part of the chip: a direction as an arrow and its compass letters, else the value's picture and words. */
+    /** A part of the chip: a direction as an arrow and compass letters, water as its drop, else picture and words. */
     private static StateChip.Part part(Offered.Shown shown) {
         Optional<Integer> point = Compass.point(shown.row().name(), shown.value());
         if (point.isPresent()) {
@@ -98,7 +98,12 @@ final class StateDialog {
                     Component.translatable(Compass.name(point.get())));
         }
         Component words = text(shown.words());
-        return new StateChip.Part(icon(shown), words, words);
+        return new StateChip.Part(icon(shown), saysItAlone(shown) ? Component.empty() : words, words);
+    }
+
+    /** Whether a part's picture says it without words on the chip, as water's drop does. */
+    private static boolean saysItAlone(Offered.Shown shown) {
+        return "waterlogged".equals(shown.row().name()) && "true".equals(shown.value());
     }
 
     private static Optional<String> icon(Offered.Shown shown) {
