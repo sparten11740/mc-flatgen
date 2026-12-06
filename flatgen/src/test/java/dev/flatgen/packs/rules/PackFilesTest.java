@@ -25,6 +25,15 @@ class PackFilesTest {
     }
 
     @Test
+    void namesTheOldFormatsTooWhereTheRangeReachesBelowTheFirstReadAsOne() {
+        JsonObject about = about(PackFiles.mcmeta(new PackFiles.Formats(75, 94, 1), "Tall flat"));
+        assertEquals(75, about.get("min_format").getAsInt());
+        assertEquals("[94,1]", about.get("max_format").toString());
+        assertEquals(75, about.get("pack_format").getAsInt());
+        assertEquals("[75,81]", about.get("supported_formats").toString());
+    }
+
+    @Test
     void takesOnlyTheDataFormatForADataPackAlone() {
         assertEquals("[48,48]", about(PackFiles.dataMcmeta(new PackFiles.Formats(34, 48, 0), "Layers"))
                 .get("supported_formats").toString());

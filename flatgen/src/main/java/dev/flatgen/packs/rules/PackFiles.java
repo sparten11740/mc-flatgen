@@ -28,7 +28,11 @@ public final class PackFiles {
     public record Formats(int resources, int data, int dataMinor) {
     }
 
-    /** The {@code pack.mcmeta} of a pack that is both: the formats it takes, from the resource pack's to the data's. */
+    /**
+     * The {@code pack.mcmeta} of a pack that is both: the formats it takes, from the resource pack's to the data's. A
+     * range reaching below the first format read as one also names those formats the old way, as the game refuses the
+     * pack otherwise (1.21.9 to 1.21.11, whose resource formats are below it).
+     */
     public static String mcmeta(Formats formats, String description) {
         JsonObject about = new JsonObject();
         if (formats.data() >= RANGED_FROM_DATA_FORMAT) {
@@ -37,6 +41,13 @@ public final class PackFiles {
             top.add(formats.dataMinor());
             about.addProperty("min_format", formats.resources());
             about.add("max_format", top);
+            if (formats.resources() < RANGED_FROM_DATA_FORMAT) {
+                JsonArray old = new JsonArray();
+                old.add(formats.resources());
+                old.add(RANGED_FROM_DATA_FORMAT - 1);
+                about.addProperty("pack_format", formats.resources());
+                about.add("supported_formats", old);
+            }
         } else {
             JsonArray supported = new JsonArray();
             supported.add(Math.min(formats.resources(), formats.data()));
