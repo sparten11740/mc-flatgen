@@ -1,6 +1,6 @@
 # F36 Create the world from the editor
 
-Milestone: after v1 · Release: v1.x · Status: doing · Depends on: F34
+Milestone: after v1 · Release: v1.x · Status: done · Depends on: F34
 
 ## Why
 
@@ -12,12 +12,12 @@ game's Create New World.
 - [x] A Create world button right of Done applies the preset as Done does and creates the world.
 - [x] With stated layers it creates the world once the game has taken Flatgen's data pack; if the game refuses the
   pack, the Create World screen shows instead.
-- [ ] Tests and play tests on every node.
+- [x] Tests and play tests on every node.
 
 ## Design
 
 - Create world presses the Create World screen's own `onCreate` (widened), so the game's questions still come.
-- `StatedWorlds.whenSettled` runs it once the world keeps the preset.
+- `StatedWorlds.apply` takes what to do once the world keeps the preset, and drops it if the game refuses the pack.
 
 ## Tried
 
