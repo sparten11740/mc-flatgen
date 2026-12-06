@@ -5,7 +5,9 @@ import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.preset.rules.MissingIds;
 import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.preset.rules.Stack;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * What becomes of a saved preset's parts the game lacks when the player chooses to apply it anyway: a missing block
@@ -30,11 +32,21 @@ public final class MissingParts {
         return result;
     }
 
-    /** A dimension's stack with its missing blocks as stone and a missing biome as the dimension's own. */
+    /**
+     * A dimension's stack with its missing blocks as stone, missing properties left out and a missing biome as the
+     * dimension's own.
+     */
     private static Stack replaced(Stack stack, Dimension dimension, MissingIds missing) {
         return new Stack(stack.layers().stream()
                 .map(layer -> missing.blocks().contains(layer.block()) ? new Layer(STAND_IN_BLOCK, layer.height())
-                        : layer)
+                        : withoutMissing(layer, missing))
                 .toList(), missing.biomes().contains(stack.biome()) ? dimension.defaultBiome() : stack.biome());
+    }
+
+    private static Layer withoutMissing(Layer layer, MissingIds missing) {
+        Map<String, String> kept = new TreeMap<>(layer.state());
+        kept.entrySet().removeIf(property -> missing.properties()
+                .contains(MissingIds.property(layer.block(), property.getKey(), property.getValue())));
+        return new Layer(layer.block(), layer.height(), kept);
     }
 }

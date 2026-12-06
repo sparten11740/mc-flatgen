@@ -27,6 +27,7 @@
   "flatgen.code.too_tall": "Les couches dépassent les %s blocs de hauteur du monde",
   "flatgen.code.unknown_biome": "Biome %s inconnu (caractères %s–%s)",
   "flatgen.code.unknown_block": "Bloc %s inconnu (caractères %s–%s)",
+  "flatgen.code.unknown_property": "Le bloc n’a pas %s (caractères %s–%s)",
   "flatgen.code.unreadable_layer": "Impossible de lire \"%s\" (caractères %s–%s)",
   "flatgen.dimension.end": "End",
   "flatgen.dimension.flat": "À plat : ses propres couches",

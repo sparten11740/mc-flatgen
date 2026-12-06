@@ -27,6 +27,7 @@
   "flatgen.code.too_tall": "地層がワールドの高さ%sブロックを超えています",
   "flatgen.code.unknown_biome": "バイオーム%sはありません（%s～%s文字目）",
   "flatgen.code.unknown_block": "ブロック%sはありません（%s～%s文字目）",
+  "flatgen.code.unknown_property": "ブロックに%sはありません（%s～%s文字目）",
   "flatgen.code.unreadable_layer": "「%s」を読み取れません（%s～%s文字目）",
   "flatgen.dimension.end": "ジ・エンド",
   "flatgen.dimension.flat": "フラット：独自の地層",

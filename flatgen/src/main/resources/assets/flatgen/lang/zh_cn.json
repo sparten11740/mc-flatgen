@@ -27,6 +27,7 @@
   "flatgen.code.too_tall": "这些层超过了世界的%s格高度",
   "flatgen.code.unknown_biome": "没有生物群系%s（第%s–%s个字符）",
   "flatgen.code.unknown_block": "没有方块%s（第%s–%s个字符）",
+  "flatgen.code.unknown_property": "方块没有%s（第%s–%s个字符）",
   "flatgen.code.unreadable_layer": "无法读取“%s”（第%s–%s个字符）",
   "flatgen.dimension.end": "末地",
   "flatgen.dimension.flat": "平坦：有自己的层",

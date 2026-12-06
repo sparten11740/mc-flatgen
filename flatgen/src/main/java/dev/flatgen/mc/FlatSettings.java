@@ -11,6 +11,7 @@ import dev.flatgen.preset.rules.PresetReading;
 import dev.flatgen.preset.rules.Stack;
 import dev.flatgen.preset.rules.VanillaSettings;
 import dev.flatgen.states.rules.BiomeCopy;
+import dev.flatgen.states.rules.BlockProperties;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -74,15 +75,18 @@ public final class FlatSettings {
     }
 
     /**
-     * The ids of a preset the registries lack. The game would refuse an unknown block, but quietly put plains in place
-     * of an unknown biome and every structure set in place of an unknown one, so these are found first.
+     * The ids of a preset the registries lack, and the properties its known blocks lack. The game would refuse an
+     * unknown block, but quietly put plains in place of an unknown biome and every structure set in place of an
+     * unknown one, so these are found first.
      */
     public static MissingIds missingIds(Preset preset, HolderLookup.Provider registries) {
         List<Stack> stacks = Arrays.stream(Dimension.values()).flatMap(dimension -> preset.stack(dimension).stream())
                 .toList();
-        return new MissingIds(
-                missing(stacks.stream().flatMap(stack -> stack.layers().stream()).map(Layer::block),
-                        id -> has(registries, Registries.BLOCK, id)),
+        List<Layer> layers = stacks.stream().flatMap(stack -> stack.layers().stream()).toList();
+        List<String> blocks = missing(layers.stream().map(Layer::block), id -> has(registries, Registries.BLOCK, id));
+        return new MissingIds(blocks,
+                layers.stream().filter(layer -> !blocks.contains(layer.block())).flatMap(FlatSettings::lacking)
+                        .distinct().toList(),
                 missing(stacks.stream().map(Stack::biome), id -> has(registries, Registries.BIOME, id)),
                 missing(preset.structureSets().orElse(List.of()).stream(),
                         id -> hasSetOrTag(registries, Registries.STRUCTURE_SET, id)));
@@ -132,6 +136,14 @@ public final class FlatSettings {
     /** The game's ops for JSON that names registry entries of these registries. */
     public static RegistryOps<JsonElement> ops(HolderLookup.Provider registries) {
         return RegistryOps.create(JsonOps.INSTANCE, registries);
+    }
+
+    /** The layer's properties or values its block lacks, as {@link MissingIds#property} writes them. */
+    private static Stream<String> lacking(Layer layer) {
+        BlockProperties properties = BlockStates.properties(layer.block());
+        return layer.state().entrySet().stream()
+                .filter(property -> !properties.allows(property.getKey(), property.getValue()))
+                .map(property -> MissingIds.property(layer.block(), property.getKey(), property.getValue()));
     }
 
     private static List<String> missing(Stream<String> ids, Predicate<String> isKnown) {

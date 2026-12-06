@@ -51,7 +51,8 @@ class VanillaCodeTest {
     void saysWhereTheCodeFirstNamesEachBlockAndTheBiomeTheGameLacks() {
         String code = "minecraft:stone, 2*glow_rock,minecraft:glow_rock_wall,glow_rock; nomod:glowing";
         VanillaCode.Reading reading = VanillaCode.read(code);
-        MissingIds missing = new MissingIds(List.of("minecraft:glow_rock"), List.of("nomod:glowing"), List.of());
+        MissingIds missing = new MissingIds(List.of("minecraft:glow_rock"), List.of(), List.of("nomod:glowing"),
+                List.of());
         assertEquals(List.of(
                 new VanillaCode.Problem(VanillaCode.Kind.UNKNOWN_BLOCK, 19, 28, "glow_rock"),
                 new VanillaCode.Problem(VanillaCode.Kind.UNKNOWN_BIOME, 65, 78, "nomod:glowing")),
@@ -84,6 +85,15 @@ class VanillaCodeTest {
                 VanillaCode.read("stone,oak_stairs[facing] ,dirt").problems().subList(0, 1));
         assertEquals(VanillaCode.Kind.UNREADABLE_LAYER,
                 VanillaCode.read("stone,oak_stairs[facing=east").problems().get(0).kind());
+    }
+
+    @Test
+    void saysWhereTheCodeFirstWritesAPropertyItsBlockLacks() {
+        String code = "oak_stairs[facing=up],oak_stairs[facing=up]";
+        MissingIds missing = new MissingIds(List.of(), List.of(MissingIds.property("minecraft:oak_stairs", "facing",
+                "up")), List.of(), List.of());
+        assertEquals(List.of(new VanillaCode.Problem(VanillaCode.Kind.UNKNOWN_PROPERTY, 10, 21, "[facing=up]")),
+                VanillaCode.unknownIds(VanillaCode.read(code), missing));
     }
 
     @Test

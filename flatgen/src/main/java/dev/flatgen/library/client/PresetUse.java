@@ -42,10 +42,10 @@ final class PresetUse {
                 () -> then.accept(MissingParts.replaced(preset, lacking))));
     }
 
-    /** The ids a preset names that this game lacks, in a line. */
+    /** The ids and properties a preset names that this game lacks, in a line. */
     static String listed(MissingIds lacking) {
-        return String.join(", ", Stream.of(lacking.blocks(), lacking.biomes(), lacking.structureSets())
-                .flatMap(List::stream).toList());
+        return String.join(", ", Stream.of(lacking.blocks(), lacking.properties(), lacking.biomes(),
+                lacking.structureSets()).flatMap(List::stream).toList());
     }
 
     private static void applied(EditorContext editor, Preset preset) {

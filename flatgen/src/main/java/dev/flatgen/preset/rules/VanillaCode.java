@@ -1,9 +1,11 @@
 package dev.flatgen.preset.rules;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -38,6 +40,8 @@ public final class VanillaCode {
         UNKNOWN_BLOCK,
         /** A biome the game lacks, found by the editor. */
         UNKNOWN_BIOME,
+        /** A property or value a layer's block lacks, found by the editor. */
+        UNKNOWN_PROPERTY,
         /** Layers taller than the world, found by the editor. */
         TOO_TALL
     }
@@ -126,12 +130,25 @@ public final class VanillaCode {
         return new Reading(layers, blocks, states, biome, biomePart, problems);
     }
 
-    /** Each block and the biome of a code read that the game lacks, as found by the editor, where the code names it. */
+    /**
+     * Each block, property and the biome of a code read that the game lacks, as found by the editor, where the code
+     * first names it.
+     */
     public static List<Problem> unknownIds(Reading reading, MissingIds missing) {
         List<Problem> problems = new ArrayList<>();
         List<String> blocks = reading.layers().stream().map(Layer::block).toList();
         missing.blocks().forEach(block -> problems.add(reading.blocks().get(blocks.indexOf(block))
                 .as(Kind.UNKNOWN_BLOCK)));
+        Set<String> said = new HashSet<>();
+        for (int index = 0; index < reading.layers().size(); index++) {
+            Layer layer = reading.layers().get(index);
+            boolean lacking = layer.state().entrySet().stream()
+                    .map(property -> MissingIds.property(layer.block(), property.getKey(), property.getValue()))
+                    .anyMatch(property -> missing.properties().contains(property) && said.add(property));
+            if (lacking) {
+                problems.add(reading.states().get(index).as(Kind.UNKNOWN_PROPERTY));
+            }
+        }
         if (missing.biomes().contains(reading.biome())) {
             problems.add(reading.biomePart().as(Kind.UNKNOWN_BIOME));
         }

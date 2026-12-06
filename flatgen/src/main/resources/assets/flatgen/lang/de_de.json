@@ -27,6 +27,7 @@
   "flatgen.code.too_tall": "Die Schichten sind höher als die %s Blöcke der Welt",
   "flatgen.code.unknown_biome": "Kein Biom %s (Zeichen %s–%s)",
   "flatgen.code.unknown_block": "Kein Block %s (Zeichen %s–%s)",
+  "flatgen.code.unknown_property": "Der Block hat kein %s (Zeichen %s–%s)",
   "flatgen.code.unreadable_layer": "„%s“ ist nicht lesbar (Zeichen %s–%s)",
   "flatgen.dimension.end": "Ende",
   "flatgen.dimension.flat": "Flach: eigene Schichten",

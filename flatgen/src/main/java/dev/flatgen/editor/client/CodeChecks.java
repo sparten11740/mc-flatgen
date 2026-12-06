@@ -13,7 +13,7 @@ final class CodeChecks {
     private CodeChecks() {
     }
 
-    /** The blocks and biome of a code read that the game lacks, each where the code first names it. */
+    /** The blocks, properties and biome of a code read that the game lacks, each where the code first names it. */
     static List<VanillaCode.Problem> unknownIds(VanillaCode.Reading reading, Preset current,
             HolderLookup.Provider registries) {
         Preset pasted = current.withLayers(reading.layers()).withBiome(reading.biome());
@@ -27,6 +27,7 @@ final class CodeChecks {
             case NO_LAYERS -> "flatgen.code.no_layers";
             case UNKNOWN_BLOCK -> "flatgen.code.unknown_block";
             case UNKNOWN_BIOME -> "flatgen.code.unknown_biome";
+            case UNKNOWN_PROPERTY -> "flatgen.code.unknown_property";
             case TOO_TALL -> "flatgen.code.too_tall";
         };
         Component said = problem.kind() == VanillaCode.Kind.TOO_TALL ? Component.translatable(key, worldHeight)

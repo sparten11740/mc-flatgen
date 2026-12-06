@@ -27,6 +27,7 @@
   "flatgen.code.too_tall": "The layers are taller than the world's %s blocks",
   "flatgen.code.unknown_biome": "No biome %s (characters %s–%s)",
   "flatgen.code.unknown_block": "No block %s (characters %s–%s)",
+  "flatgen.code.unknown_property": "The block has no %s (characters %s–%s)",
   "flatgen.code.unreadable_layer": "Cannot read \"%s\" (characters %s–%s)",
   "flatgen.dimension.end": "End",
   "flatgen.dimension.flat": "Flat: layers of its own",

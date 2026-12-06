@@ -27,6 +27,7 @@
   "flatgen.code.too_tall": "Las capas superan los %s bloques de altura del mundo",
   "flatgen.code.unknown_biome": "No existe el bioma %s (caracteres %s–%s)",
   "flatgen.code.unknown_block": "No existe el bloque %s (caracteres %s–%s)",
+  "flatgen.code.unknown_property": "El bloque no tiene %s (caracteres %s–%s)",
   "flatgen.code.unreadable_layer": "No se puede leer «%s» (caracteres %s–%s)",
   "flatgen.dimension.end": "End",
   "flatgen.dimension.flat": "Plano: capas propias",

@@ -27,6 +27,7 @@
   "flatgen.code.too_tall": "Слои выше мира (его высота: %s)",
   "flatgen.code.unknown_biome": "Нет биома %s (символы %s–%s)",
   "flatgen.code.unknown_block": "Нет блока %s (символы %s–%s)",
+  "flatgen.code.unknown_property": "У блока нет %s (символы %s–%s)",
   "flatgen.code.unreadable_layer": "Не удаётся прочитать «%s» (символы %s–%s)",
   "flatgen.dimension.end": "Энд",
   "flatgen.dimension.flat": "Плоский: свои слои",

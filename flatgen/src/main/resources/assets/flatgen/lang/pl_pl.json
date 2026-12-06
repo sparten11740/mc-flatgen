@@ -27,6 +27,7 @@
   "flatgen.code.too_tall": "Warstwy są wyższe niż świat (wysokość: %s)",
   "flatgen.code.unknown_biome": "Brak biomu %s (znaki %s–%s)",
   "flatgen.code.unknown_block": "Brak bloku %s (znaki %s–%s)",
+  "flatgen.code.unknown_property": "Blok nie ma %s (znaki %s–%s)",
   "flatgen.code.unreadable_layer": "Nie można odczytać „%s” (znaki %s–%s)",
   "flatgen.dimension.end": "End",
   "flatgen.dimension.flat": "Własne płaskie warstwy",
