@@ -1,5 +1,8 @@
 package dev.flatgen.mc;
 
+import dev.flatgen.states.rules.BlockProperties;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -17,11 +20,12 @@ public final class BlockStates {
 
     /** The block's properties as it is by default; none for a block the game lacks. */
     public static Map<String, String> defaults(String block) {
-        Map<String, String> defaults = new TreeMap<>();
-        block(block).map(Block::defaultBlockState)
-                .ifPresent(state -> state.getProperties().forEach(property -> defaults.put(property.getName(),
-                        value(state, property))));
-        return defaults;
+        return block(block).map(BlockStates::defaultsOf).orElseGet(TreeMap::new);
+    }
+
+    /** The block's properties with their values, in the game's order, and as it comes; none for a block it lacks. */
+    public static BlockProperties properties(String block) {
+        return block(block).map(BlockStates::propertiesOf).orElse(BlockProperties.NONE);
     }
 
     /**
@@ -35,6 +39,25 @@ public final class BlockStates {
                     property.getValue());
         }
         return state;
+    }
+
+    private static BlockProperties propertiesOf(Block block) {
+        Map<String, List<String>> values = new LinkedHashMap<>();
+        for (Property<?> property : block.getStateDefinition().getProperties()) {
+            values.put(property.getName(), names(property));
+        }
+        return new BlockProperties(values, defaultsOf(block));
+    }
+
+    private static Map<String, String> defaultsOf(Block block) {
+        BlockState state = block.defaultBlockState();
+        Map<String, String> defaults = new TreeMap<>();
+        state.getProperties().forEach(property -> defaults.put(property.getName(), value(state, property)));
+        return defaults;
+    }
+
+    private static <T extends Comparable<T>> List<String> names(Property<T> property) {
+        return property.getPossibleValues().stream().map(property::getName).toList();
     }
 
     private static Optional<Block> block(String id) {
