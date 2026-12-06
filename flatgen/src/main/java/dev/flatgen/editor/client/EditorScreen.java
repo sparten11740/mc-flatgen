@@ -35,10 +35,10 @@ import dev.flatgen.mc.Screens;
 import dev.flatgen.mc.WorldCreation;
 import dev.flatgen.options.InstalledOptions;
 import dev.flatgen.options.OptionSessions;
-import dev.flatgen.options.PresetAtDone;
 import dev.flatgen.options.rules.WorldOption;
 import dev.flatgen.preset.rules.Dimension;
 import dev.flatgen.preset.rules.Preset;
+import dev.flatgen.states.StatedWorlds;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -106,7 +106,8 @@ public final class EditorScreen extends FlatgenScreen {
             worlds.put(dimension, new World(type.minY(), type.height()));
         }
         this.worldOptions = InstalledOptions.load();
-        Preset preset = OptionSessions.shown(parent, FlatSettings.toPreset(context).withIcon(ICON), worldOptions);
+        Preset preset = OptionSessions.shown(parent, StatedWorlds.read(FlatSettings.toPreset(context),
+                context.worldgenLoadContext()).withIcon(ICON), worldOptions);
         this.history = new History(EditorState.of(preset));
     }
 
@@ -329,9 +330,11 @@ public final class EditorScreen extends FlatgenScreen {
         rebuildWidgets();
     }
 
+    /** Applies the preset; when the game takes the world's data packs again for it, it shows the parent itself. */
     private void done() {
-        PresetAtDone.apply(parent, history.current().preset(), context.worldgenLoadContext(), worldOptions);
-        onClose();
+        if (!StatedWorlds.apply(parent, history.current().preset(), context.worldgenLoadContext(), worldOptions)) {
+            onClose();
+        }
     }
 
     /** Opens the game's own editor on the layers as Flatgen has them now; its Cancel leaves the world as it was. */

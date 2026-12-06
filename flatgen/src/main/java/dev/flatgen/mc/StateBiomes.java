@@ -80,6 +80,17 @@ public final class StateBiomes {
         return FlatSettings.orThrow(PlacedFeature.DIRECT_CODEC.encodeStart(ops, placed));
     }
 
+    /**
+     * What a dimension's copy says of the preset, each stated row with only the properties that differ from its
+     * block's defaults; none when the id is no copy's or the registries lack it.
+     */
+    public static Optional<BiomeCopy.ReadBack> readBack(HolderLookup.Provider registries, String copy) {
+        if (BiomeCopy.copied(copy).isEmpty()) {
+            return Optional.empty();
+        }
+        return biome(registries, copy).map(holder -> readBack(holder.value(), registries));
+    }
+
     /** What a copy says of the preset, each stated row with only the properties that differ from its defaults. */
     public static BiomeCopy.ReadBack readBack(Biome copy, HolderLookup.Provider registries) {
         BiomeCopy.ReadBack read = BiomeCopy.readBack(encoded(copy, FlatSettings.ops(registries)));

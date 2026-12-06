@@ -10,9 +10,9 @@ import dev.flatgen.mc.ClientTasks;
 import dev.flatgen.mc.FlatSettings;
 import dev.flatgen.mc.WorldCreation;
 import dev.flatgen.options.InstalledOptions;
-import dev.flatgen.options.PresetAtDone;
 import dev.flatgen.preset.rules.MissingIds;
 import dev.flatgen.preset.rules.Preset;
+import dev.flatgen.states.StatedWorlds;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -25,8 +25,8 @@ import net.minecraft.core.RegistryAccess;
  * the game's own default flat world, the player's default preset is applied as Done would apply it, world options
  * included; with "start on Superflat" on, such a screen opens with Superflat chosen. When a world type Flatgen edits
  * is left for one it does not, the game rules Flatgen's options set go back to their defaults. A world being
- * re-created is left as it is. It only listens to the screen, through the public methods of its state, and never
- * changes the screen itself.
+ * re-created is left as it is. It only listens to the screen, through the public methods of its state; the screen
+ * changes only as the game reloads the world's data packs for stated layers (F34).
  */
 public final class DefaultPresets {
     /**
@@ -76,7 +76,7 @@ public final class DefaultPresets {
             chosenSuperflat(screen);
         }
         if (!now.edited() && was.edited()) {
-            PresetAtDone.withdraw(screen, InstalledOptions.load());
+            StatedWorlds.withdraw(screen, InstalledOptions.load());
         }
     }
 
@@ -110,6 +110,6 @@ public final class DefaultPresets {
         if (!missing.isEmpty()) {
             Flatgen.LOGGER.warn("Flatgen's default preset names what this game lacks, used without it: {}", missing);
         }
-        PresetAtDone.apply(screen, MissingParts.replaced(preset, missing), registries, InstalledOptions.load());
+        StatedWorlds.apply(screen, MissingParts.replaced(preset, missing), registries, InstalledOptions.load());
     }
 }

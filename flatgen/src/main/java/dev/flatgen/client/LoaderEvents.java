@@ -2,6 +2,7 @@ package dev.flatgen.client;
 
 import dev.flatgen.library.client.DefaultPresets;
 import dev.flatgen.options.FirstStarts;
+import dev.flatgen.states.StatedWorlds;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.MinecraftServer;
 
@@ -13,9 +14,10 @@ public final class LoaderEvents {
     private LoaderEvents() {
     }
 
-    /** A screen has opened and been laid out: the default preset (F12) watches Create World. */
+    /** A screen has opened and been laid out: the default preset (F12) and stated layers (F34) watch Create World. */
     public static void screenOpened(Screen screen) {
         DefaultPresets.screenOpened(screen);
+        StatedWorlds.screenOpened(screen);
     }
 
     /** The integrated server has its worlds loaded and its spawn ready: the world just created gets its first start. */

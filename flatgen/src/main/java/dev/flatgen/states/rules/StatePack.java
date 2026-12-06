@@ -23,6 +23,8 @@ public final class StatePack {
     public static final String DESCRIPTION = "Flatgen block layers";
     /** What the folder of such a pack is named from, so that an earlier one can be told and left out. */
     public static final String FOLDER_PREFIX = "flatgen-";
+    /** How the game names a pack in a folder of packs: by the folder, under this. */
+    private static final String FOLDER_SOURCE = "file/";
     private static final int HASH_LENGTH = 12;
 
     private StatePack() {
@@ -56,6 +58,16 @@ public final class StatePack {
         public Folder {
             files = Map.copyOf(files);
         }
+
+        /** The id the game gives the pack among a world's data packs. */
+        public String id() {
+            return FOLDER_SOURCE + name;
+        }
+    }
+
+    /** Whether a data pack's id is that of one of Flatgen's packs of stated layers. */
+    public static boolean isPackId(String id) {
+        return id.startsWith(FOLDER_SOURCE + FOLDER_PREFIX);
     }
 
     /** The pack of these parts for a game of these pack formats. */

@@ -10,6 +10,7 @@ import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.preset.rules.PresetReading;
 import dev.flatgen.preset.rules.Stack;
 import dev.flatgen.preset.rules.VanillaSettings;
+import dev.flatgen.states.rules.BiomeCopy;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -89,13 +90,15 @@ public final class FlatSettings {
 
     /**
      * The superflat settings of a Nether or End stack (F22): its layers and biome, with the structures the biome
-     * allows, as the game's default is, so a flat Nether keeps its fortresses, and no decorations or lakes.
+     * allows, as the game's default is, so a flat Nether keeps its fortresses, and no decorations or lakes; on a copy
+     * of its biome (F34), features on, which the copy keeps to the fills of its stated rows.
      *
      * @throws IllegalStateException when the game refuses the settings, as it does an unknown block
      */
     public static FlatLevelGeneratorSettings toSettings(Stack stack, HolderLookup.Provider registries) {
-        return toSettings(new Preset("", "", stack.layers(), stack.biome(), Optional.empty(), false, false, Map.of()),
-                registries);
+        boolean onACopy = BiomeCopy.copied(stack.biome()).isPresent();
+        return toSettings(new Preset("", "", stack.layers(), stack.biome(), Optional.empty(), onACopy, false,
+                Map.of()), registries);
     }
 
     /** The Nether's and the End's superflat settings a preset gives, each none when it leaves that dimension alone. */

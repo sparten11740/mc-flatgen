@@ -1,6 +1,7 @@
 package dev.flatgen.states.rules;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -60,6 +61,15 @@ class StatePackTest {
         assertNotEquals(folder, StatePack.of(FORMATS, List.of(NETHER)).name());
         assertEquals("Flatgen block layers", JsonParser.parseString(StatePack.of(FORMATS, List.of(OVERWORLD)).files()
                 .get("pack.mcmeta")).getAsJsonObject().getAsJsonObject("pack").get("description").getAsString());
+    }
+
+    @Test
+    void isKnownByTheIdTheGameGivesItsFolder() {
+        StatePack.Folder pack = StatePack.of(FORMATS, List.of(OVERWORLD));
+        assertEquals("file/" + pack.name(), pack.id());
+        assertTrue(StatePack.isPackId(pack.id()));
+        assertFalse(StatePack.isPackId("file/other"));
+        assertFalse(StatePack.isPackId("vanilla"));
     }
 
     /** A fill as the game would write it, its state left out, which the pack only passes on. */
