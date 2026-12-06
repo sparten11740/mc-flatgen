@@ -135,6 +135,7 @@
   "flatgen.library.server": "Copiar linhas do servidor",
   "flatgen.library.server_copied": "As linhas do servidor estão na área de transferência: cole-as no server.properties",
   "flatgen.library.server_copied_overworld": "Copiado, só a Superfície: Salvar como pacote de dados leva o Nether e o End também",
+  "flatgen.library.server_no_states": "Os estados de bloco ficam de fora: essas camadas têm os blocos como vêm.",
   "flatgen.library.server_tip": "Copiar para a área de transferência as linhas que o server.properties de um servidor precisa para o modelo escolhido; elas criam a Superfície, sem as regras do jogo das opções do mundo",
   "flatgen.library.share": "Compartilhar",
   "flatgen.library.share_tip": "Copiar o modelo escolhido como texto, para colar numa mensagem ou em outro jogo",

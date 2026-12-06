@@ -26,6 +26,19 @@ public final class StatedPresets {
     }
 
     /**
+     * The preset as the world keeps it, each stack on the biome it copies, as the game can write it before the copies
+     * are among its biomes.
+     */
+    public static Preset onOwnBiomes(Preset world) {
+        Preset own = world;
+        for (Dimension dimension : Dimension.values()) {
+            own = own.withStack(dimension, world.stack(dimension).map(stack -> new Stack(stack.layers(),
+                    BiomeCopy.copied(stack.biome()).orElse(stack.biome()))));
+        }
+        return own;
+    }
+
+    /**
      * The preset settings kept as {@link #forTheWorld} stand for, by what each dimension's copy reads back as: its
      * stated layers, the biome it copies, and for the overworld the decorations.
      */

@@ -135,6 +135,7 @@
   "flatgen.library.server": "Copier les lignes serveur",
   "flatgen.library.server_copied": "Les lignes serveur sont dans le presse-papiers : collez-les dans server.properties",
   "flatgen.library.server_copied_overworld": "Copié, Surface seulement : \"Créer un pack de données\" inclut aussi le Nether et l'End",
+  "flatgen.library.server_no_states": "Les états de bloc restent dehors : ces couches ont leurs blocs tels qu’ils viennent.",
   "flatgen.library.server_tip": "Copier dans le presse-papiers les lignes dont le server.properties d'un serveur a besoin pour le préréglage choisi ; elles créent la Surface, sans les règles de jeu des options du monde",
   "flatgen.library.share": "Partager",
   "flatgen.library.share_tip": "Copier le préréglage choisi en texte dans le presse-papiers, à coller dans un message ou un autre jeu",

@@ -4,9 +4,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.flatgen.preset.rules.Dimension;
+import dev.flatgen.preset.rules.Preset;
+import dev.flatgen.preset.rules.Stack;
 import dev.flatgen.states.rules.BiomeCopy;
 import dev.flatgen.states.rules.StatePack;
 import dev.flatgen.states.rules.StateRows;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
@@ -33,6 +36,20 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
  */
 public final class StateBiomes {
     private StateBiomes() {
+    }
+
+    /**
+     * The data pack's part of each dimension of the preset with stated layers, the overworld's keeping decorations as
+     * the preset does.
+     *
+     * @throws IllegalStateException when the registries lack a stated stack's biome
+     */
+    public static List<StatePack.Part> parts(Preset preset, HolderLookup.Provider registries) {
+        return Arrays.stream(Dimension.values())
+                .flatMap(dimension -> preset.stack(dimension).filter(Stack::hasStates)
+                        .map(stack -> part(registries, dimension, stack.biome(), StateRows.fills(stack.layers()),
+                                dimension == Dimension.OVERWORLD && preset.decorations())).stream())
+                .toList();
     }
 
     /**

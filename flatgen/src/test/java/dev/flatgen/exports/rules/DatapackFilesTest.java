@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 /** A datapack's files: the world preset under Flatgen's namespace, listed among the World Types, and its name. */
 class DatapackFilesTest {
     private static final DatapackFiles.Pack PACK = new DatapackFiles.Pack(
-            new PackFiles.Formats(34, 48, 0), "tall_flat", "Tall flat", "{\"dimensions\":{}}");
+            new PackFiles.Formats(34, 48, 0), "tall_flat", "Tall flat", "{\"dimensions\":{}}", Map.of());
 
     @Test
     void holdsThePackItsPresetTheTagAndTheName() {
@@ -25,6 +25,13 @@ class DatapackFilesTest {
                 .get("values").toString());
         assertEquals("Tall flat", json(files, "assets/flatgen/lang/en_us.json")
                 .get("generator.flatgen.tall_flat").getAsString());
+    }
+
+    @Test
+    void addsThePresetsFurtherFilesAfterItsOwn() {
+        Map<String, String> files = DatapackFiles.of(new DatapackFiles.Pack(new PackFiles.Formats(34, 48, 0),
+                "stated", "Stated", "{}", Map.of("data/flatgen/worldgen/biome/overworld/minecraft/plains.json", "{}")));
+        assertEquals("data/flatgen/worldgen/biome/overworld/minecraft/plains.json", List.copyOf(files.keySet()).get(4));
     }
 
     private static JsonObject json(Map<String, String> files, String path) {

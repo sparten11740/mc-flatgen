@@ -135,6 +135,7 @@
   "flatgen.library.server": "Kopiuj linie serwera",
   "flatgen.library.server_copied": "Linie serwera są w schowku: wklej je do server.properties",
   "flatgen.library.server_copied_overworld": "Skopiowano, tylko Nadziemie: „Zapisz jako paczkę danych” obejmuje też Nether i End",
+  "flatgen.library.server_no_states": "Stany bloków zostają pominięte: te warstwy mają bloki w stanie domyślnym.",
   "flatgen.library.server_tip": "Skopiuj do schowka linie, których server.properties serwera potrzebuje dla wybranego szablonu; tworzą Nadziemie, bez zasad gry z opcji świata",
   "flatgen.library.share": "Udostępnij",
   "flatgen.library.share_tip": "Skopiuj wybrany szablon jako tekst do schowka, by wkleić go w wiadomości lub w innej grze",

@@ -135,6 +135,7 @@
   "flatgen.library.server": "Copiar líneas del servidor",
   "flatgen.library.server_copied": "Las líneas del servidor están en el portapapeles: pégalas en server.properties",
   "flatgen.library.server_copied_overworld": "Copiado, solo el mundo superior: Guardar como paquete de datos incluye también el Nether y el End",
+  "flatgen.library.server_no_states": "Los estados de bloque se quedan fuera: esas capas tienen sus bloques tal como vienen.",
   "flatgen.library.server_tip": "Copiar al portapapeles las líneas que necesita el server.properties de un servidor para la plantilla elegida; crean el mundo superior, sin las reglas del juego de las opciones del mundo",
   "flatgen.library.share": "Compartir",
   "flatgen.library.share_tip": "Copiar la plantilla elegida como texto, para pegarla en un mensaje o en otro juego",

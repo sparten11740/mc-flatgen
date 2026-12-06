@@ -135,6 +135,7 @@
   "flatgen.library.server": "Копия для сервера",
   "flatgen.library.server_copied": "Строки для сервера скопированы: вставьте их в server.properties",
   "flatgen.library.server_copied_overworld": "Скопировано, только обычный мир: «Сохранить как набор данных» включает и Незер, и Энд",
+  "flatgen.library.server_no_states": "Состояния блоков не входят: в этих слоях блоки как есть.",
   "flatgen.library.server_tip": "Скопировать в буфер обмена строки для server.properties сервера с выбранным шаблоном; они создают обычный мир, без игровых правил из параметров мира",
   "flatgen.library.share": "Поделиться",
   "flatgen.library.share_tip": "Скопировать выбранный шаблон текстом в буфер обмена, чтобы вставить в сообщение или другую игру",

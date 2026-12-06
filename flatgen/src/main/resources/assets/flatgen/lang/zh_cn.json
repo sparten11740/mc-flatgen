@@ -135,6 +135,7 @@
   "flatgen.library.server": "复制服务器配置",
   "flatgen.library.server_copied": "服务器配置已复制到剪贴板：把它粘贴到server.properties里",
   "flatgen.library.server_copied_overworld": "已复制，仅主世界：“保存为数据包”还能包含下界和末地",
+  "flatgen.library.server_no_states": "方块状态不会带上：这些层的方块保持原样。",
   "flatgen.library.server_tip": "把选中预设所需的server.properties配置行复制到剪贴板，供服务器使用；它们只生成主世界，不含世界选项中的游戏规则",
   "flatgen.library.share": "分享",
   "flatgen.library.share_tip": "把选中的预设作为文本复制到剪贴板，可以粘贴到消息或另一个游戏中",

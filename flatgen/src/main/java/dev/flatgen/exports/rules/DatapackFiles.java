@@ -6,11 +6,12 @@ import dev.flatgen.json.rules.JsonFields;
 import dev.flatgen.packs.rules.PackFiles;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * The files of a datapack that adds a preset as a World Type (F21), by their paths in the pack: its {@code
  * pack.mcmeta}, the world preset, the {@code #minecraft:normal} tag entry that lists it on the Create World screen,
- * and the World Type's name, read when the pack is also used as a resource pack.
+ * the World Type's name, read when the pack is also used as a resource pack, and any further files the preset needs.
  */
 public final class DatapackFiles {
     private DatapackFiles() {
@@ -23,8 +24,9 @@ public final class DatapackFiles {
      * @param id      the world preset's path, letters, digits and underscores
      * @param name    the World Type's name, the preset's
      * @param preset  the world preset, as the game writes one
+     * @param extras  further files by path, as the biome copies of stated layers (F34)
      */
-    public record Pack(PackFiles.Formats formats, String id, String name, String preset) {
+    public record Pack(PackFiles.Formats formats, String id, String name, String preset, Map<String, String> extras) {
     }
 
     /** The pack's files, by path, in the order a zip lists them. */
@@ -37,6 +39,7 @@ public final class DatapackFiles {
         JsonObject words = new JsonObject();
         words.addProperty("generator." + PackFiles.NAMESPACE + "." + pack.id(), pack.name());
         files.put("assets/" + PackFiles.NAMESPACE + "/lang/en_us.json", JsonFields.PRETTY.toJson(words));
+        files.putAll(new TreeMap<>(pack.extras()));
         return files;
     }
 

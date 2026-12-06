@@ -135,6 +135,7 @@
   "flatgen.library.server": "サーバー設定をコピー",
   "flatgen.library.server_copied": "サーバー設定の行をクリップボードにコピーしました。server.propertiesに貼り付けてください",
   "flatgen.library.server_copied_overworld": "コピーしました（オーバーワールドのみ）。「データパックで保存」ならネザーとジ・エンドも含められます",
+  "flatgen.library.server_no_states": "ブロックの状態は含まれません。その地層のブロックはそのままです。",
   "flatgen.library.server_tip": "選んだプリセットに必要なserver.propertiesの行をクリップボードにコピーする。作られるのはオーバーワールドだけで、ワールドオプションのゲームルールは含まれない",
   "flatgen.library.share": "共有",
   "flatgen.library.share_tip": "選んだプリセットをテキストとしてクリップボードにコピーし、メッセージや別のゲームに貼り付けられるようにする",

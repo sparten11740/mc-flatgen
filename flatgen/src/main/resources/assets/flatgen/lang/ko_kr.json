@@ -135,6 +135,7 @@
   "flatgen.library.server": "서버 설정 복사",
   "flatgen.library.server_copied": "서버 설정을 클립보드에 복사했습니다. server.properties에 붙여넣으세요",
   "flatgen.library.server_copied_overworld": "복사했습니다 (오버월드만). '데이터 팩으로 저장'은 네더와 엔드도 담습니다",
+  "flatgen.library.server_no_states": "블록 상태는 빠집니다. 그 레이어의 블록은 기본 상태입니다.",
   "flatgen.library.server_tip": "선택한 사전 설정에 필요한 서버의 server.properties 줄을 클립보드에 복사합니다. 오버월드를 만들며, 세계 설정의 게임 규칙은 빠집니다",
   "flatgen.library.share": "공유",
   "flatgen.library.share_tip": "선택한 사전 설정을 텍스트로 클립보드에 복사해, 메시지나 다른 게임에 붙여넣을 수 있게 합니다",

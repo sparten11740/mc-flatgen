@@ -455,7 +455,8 @@ public final class LibraryScreen extends FlatgenScreen {
 
     /**
      * Puts the lines a server's server.properties needs for the picked preset on the clipboard (F21), asking first
-     * when it names parts this game lacks; the message says when the lines leave a flat Nether or End behind.
+     * when it names parts this game lacks; the message says when the lines leave a flat Nether or End or block states
+     * behind.
      */
     private void server() {
         pickedPreset().ifPresent(preset -> PresetUse.madeHere(editor, this, preset, this::copyServerLines));
@@ -464,8 +465,10 @@ public final class LibraryScreen extends FlatgenScreen {
     private void copyServerLines(Preset preset) {
         Clipboard.set(PresetExports.serverLines(preset, editor.registries(), editor.worldOptions()));
         boolean othersLeft = Dimension.OTHERS.stream().anyMatch(dimension -> preset.stack(dimension).isPresent());
-        message = Component.translatable(othersLeft ? "flatgen.library.server_copied_overworld"
+        Component copied = Component.translatable(othersLeft ? "flatgen.library.server_copied_overworld"
                 : "flatgen.library.server_copied");
+        message = preset.hasStates() ? Component.empty().append(copied).append(" ")
+                .append(Component.translatable("flatgen.library.server_no_states")) : copied;
     }
 
     /**

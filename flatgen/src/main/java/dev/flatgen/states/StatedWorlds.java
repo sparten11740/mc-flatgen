@@ -12,10 +12,8 @@ import dev.flatgen.options.PresetAtDone;
 import dev.flatgen.options.rules.WorldOption;
 import dev.flatgen.preset.rules.Dimension;
 import dev.flatgen.preset.rules.Preset;
-import dev.flatgen.preset.rules.Stack;
 import dev.flatgen.states.rules.BiomeCopy;
 import dev.flatgen.states.rules.StatePack;
-import dev.flatgen.states.rules.StateRows;
 import dev.flatgen.states.rules.StatedPresets;
 import java.util.Arrays;
 import java.util.Collections;
@@ -78,7 +76,7 @@ public final class StatedWorlds {
             return !isIn(context, plain) && await(screen, plain,
                     () -> WorldPack.remove(screen, () -> failed(screen, KEPT_IN)));
         }
-        StatePack.Folder pack = StatePack.of(DataPacks.packFormats(), parts(preset, registries));
+        StatePack.Folder pack = StatePack.of(DataPacks.packFormats(), StateBiomes.parts(preset, registries));
         Applied applied = new Applied(Optional.of(pack.id()), preset, installed);
         if (isIn(context, applied)) {
             keep(screen, applied, registries);
@@ -211,15 +209,5 @@ public final class StatedWorlds {
         if (Screens.current() != screen) {
             Screens.show(screen);
         }
-    }
-
-    /** The pack's part of each dimension with stated layers, the overworld's keeping decorations as the preset does. */
-    private static List<StatePack.Part> parts(Preset preset, HolderLookup.Provider registries) {
-        return Arrays.stream(Dimension.values())
-                .flatMap(dimension -> preset.stack(dimension).filter(Stack::hasStates)
-                        .map(stack -> StateBiomes.part(registries, dimension, stack.biome(),
-                                StateRows.fills(stack.layers()),
-                                dimension == Dimension.OVERWORLD && preset.decorations())).stream())
-                .toList();
     }
 }
