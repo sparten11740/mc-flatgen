@@ -153,8 +153,10 @@ public final class StatedWorlds {
 
     /**
      * Applies the waiting preset once the world's data packs are as it needs, and a kept one with its blocks as they
-     * are by default once Flatgen's pack is gone, as the world then has no copy of the biome. Either applies after the
-     * screen's listeners have been told, as applying may add one.
+     * are by default once Flatgen's pack is gone, as the world then has no copy of the biome; takes the pack out once
+     * the world, still superflat, no longer stands on its copies, as after the game's editor (leaving Superflat takes
+     * it out through {@link #withdraw}, which a second reload would race). Each after the screen's listeners have been
+     * told, as applying may add one.
      */
     private static void follow(CreateWorldScreen screen, WorldCreationContext context) {
         Applied waiting = WAITING.get(screen);
@@ -167,7 +169,20 @@ public final class StatedWorlds {
         if (kept != null && !isIn(context, kept)) {
             KEPT.remove(screen);
             ClientTasks.later(() -> packGone(screen, kept));
+        } else if (kept != null && WorldCreation.isFlat(context) && !onCopies(context)) {
+            KEPT.remove(screen);
+            ClientTasks.later(() -> WorldPack.remove(screen, () -> failed(screen, KEPT_IN)));
         }
+    }
+
+    /**
+     * Whether the world on the screen stands on Flatgen's copies of its biomes, as a world keeping stated layers does;
+     * not once the game's own editor has given it layers without them.
+     */
+    private static boolean onCopies(WorldCreationContext context) {
+        Preset world = FlatSettings.toPreset(context);
+        return Arrays.stream(Dimension.values()).map(world::stack).flatMap(Optional::stream)
+                .anyMatch(stack -> BiomeCopy.copied(stack.biome()).isPresent());
     }
 
     /** Applies a kept preset with its blocks as they are by default, Flatgen's pack gone, and deletes the pack. */

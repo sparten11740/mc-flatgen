@@ -35,6 +35,11 @@ public final class WorldCreation {
         return defaultFlatSettings(context.worldgenLoadContext());
     }
 
+    /** Whether the world's overworld is superflat. */
+    public static boolean isFlat(WorldCreationContext context) {
+        return context.selectedDimensions().overworld() instanceof FlatLevelSource;
+    }
+
     /**
      * Gives the world these superflat settings, as the game's own editor does when its Done is pressed.
      *
