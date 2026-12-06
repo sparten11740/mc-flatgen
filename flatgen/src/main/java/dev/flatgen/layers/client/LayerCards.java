@@ -22,6 +22,7 @@ import dev.flatgen.editor.rules.Edit;
 import dev.flatgen.layers.rules.LayerEdits;
 import dev.flatgen.mc.Biomes;
 import dev.flatgen.mc.Names;
+import dev.flatgen.preset.rules.Layer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -234,7 +235,13 @@ final class LayerCards {
             return;
         }
         Rect picture = new Rect(x, y, PICTURE, PICTURE);
-        canvas.blockIcon(block(editor, index), picture);
+        Layer layer = editor.shown().layers().get(index);
+        if (layer.hasState()) {
+            canvas.blockPicture(layer.block(), layer.state(),
+                    Biomes.waterColor(editor.shown().biome(), editor.registries()), picture);
+        } else {
+            canvas.blockIcon(layer.block(), picture);
+        }
         BlockMarks.draw(canvas, block(editor, index), picture);
         Component count = Component.literal(Integer.toString(height(editor, index)));
         int width = Math.max(COUNT_HEIGHT, canvas.textWidth(count, TextStyle.STRONG) + 2 * COUNT_PADDING);
@@ -435,7 +442,8 @@ final class LayerCards {
         }
 
         private void drawSquare(Canvas canvas, int x) {
-            canvas.blockSide(block(editor, index), waterColor(), new Rect(x, area.y(), SQUARE, SQUARE));
+            Layer layer = editor.shown().layers().get(index);
+            canvas.blockSide(layer.block(), layer.state(), waterColor(), 1, new Rect(x, area.y(), SQUARE, SQUARE));
         }
 
         /** The water colour of the biome shown, looked up again only when the biome changes. */

@@ -120,7 +120,8 @@ public final class ColumnWidget implements Widget {
         canvas.clip(column);
         int fluid = fluidColor(state.biome());
         for (int index = 0; index < bounds.size(); index++) {
-            canvas.blockSide(state.layers().get(index).block(), fluid, bounds.get(index));
+            Layer layer = state.layers().get(index);
+            canvas.blockSide(layer.block(), layer.state(), fluid, layer.height(), bounds.get(index));
             canvas.fill(new Rect(column.x(), bounds.get(index).y(), column.width(), 1), LINE_BETWEEN_LAYERS);
         }
         markers.get().forEach(marker -> drawMarker(canvas, marker));

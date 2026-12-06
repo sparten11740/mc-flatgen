@@ -2,6 +2,7 @@ package dev.flatgen.client.gui;
 
 import dev.flatgen.client.gui.rules.Rect;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -85,10 +86,14 @@ public interface Canvas {
     void sprite(String id, Rect area);
 
     /**
-     * Fills a rectangle with a block's side, tiled at the size of a block in the inventory, as the block looks from
-     * the side; a block drawn without faces of its own, such as water, is drawn tinted with the fluid colour given.
+     * Fills a rectangle with a block's side in this state, a tile for each of the blocks it stands for, as the block
+     * looks from the side; a block drawn without faces of its own, such as water, is drawn tinted with the fluid colour
+     * given, and water a block holds lies behind it in that colour.
      */
-    void blockSide(String block, int fluidColor, Rect area);
+    void blockSide(String block, Map<String, String> state, int fluidColor, int blocks, Rect area);
+
+    /** Draws a block in this state at an angle, as the inventory shows a block, filling the square. */
+    void blockPicture(String block, Map<String, String> state, int fluidColor, Rect area);
 
     /** Draws a block's item, 16 GUI pixels square, with its top left corner here; a block with no item, its side. */
     void blockIcon(String block, int x, int y);

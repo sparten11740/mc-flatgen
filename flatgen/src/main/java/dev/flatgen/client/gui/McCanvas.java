@@ -11,6 +11,7 @@ import dev.flatgen.mc.Items;
 import dev.flatgen.mc.MousePointer;
 //?}
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.client.gui.Font;
@@ -144,8 +145,13 @@ final class McCanvas implements Canvas {
     }
 
     @Override
-    public void blockSide(String block, int fluidColor, Rect area) {
-        blockSides.draw(graphics, block, fluidColor, area.x(), area.y(), area.width(), area.height());
+    public void blockSide(String block, Map<String, String> state, int fluidColor, int blocks, Rect area) {
+        blockSides.draw(graphics, block, state, fluidColor, blocks, area.x(), area.y(), area.width(), area.height());
+    }
+
+    @Override
+    public void blockPicture(String block, Map<String, String> state, int fluidColor, Rect area) {
+        blockSides.drawAngled(graphics, block, state, fluidColor, area.x(), area.y(), area.width());
     }
 
     @Override

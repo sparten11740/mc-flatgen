@@ -31,7 +31,8 @@ public final class ColumnPicture {
         canvas.clip(area);
         for (int index = 0; index < layers.size(); index++) {
             ColumnLayout.Span span = layout.spans().get(index);
-            canvas.blockSide(layers.get(index).block(), fluidColor,
+            Layer layer = layers.get(index);
+            canvas.blockSide(layer.block(), layer.state(), fluidColor, layer.height(),
                     new Rect(area.x(), area.y() + span.top(), area.width(), span.height()));
         }
         canvas.unclip();
