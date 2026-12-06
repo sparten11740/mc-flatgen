@@ -59,6 +59,8 @@
   "flatgen.editor.too_tall": "Diese Vorlage ist höher als die Welt mit %s Blöcken, also behält der Editor seine eigene",
   "flatgen.editor.undo": "Rückgängig",
   "flatgen.editor.vanilla": "Spiel-Editor",
+  "flatgen.editor.create_world": "Welt erstellen",
+  "flatgen.editor.create_world_tip": "Übernimmt diese Einstellungen und erstellt die Welt sofort",
   "flatgen.editor.states_notice": "Datenpaket",
   "flatgen.editor.states_notice_tip": "Erweiterte Schicht-Einstellungen brauchen ein kleines Datenpaket. Das Spiel fragt dann nach experimentellen Einstellungen.",
   "flatgen.editor.vanilla_question": "Den Spiel-Editor öffnen?",

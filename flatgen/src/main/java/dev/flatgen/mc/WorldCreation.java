@@ -35,6 +35,11 @@ public final class WorldCreation {
         return defaultFlatSettings(context.worldgenLoadContext());
     }
 
+    /** Creates the world on the screen, as its Create New World button does, the game's own questions first. */
+    public static void create(CreateWorldScreen screen) {
+        screen.onCreate();
+    }
+
     /** Whether the world's overworld is superflat. */
     public static boolean isFlat(WorldCreationContext context) {
         return context.selectedDimensions().overworld() instanceof FlatLevelSource;

@@ -39,6 +39,8 @@ public final class StatedWorlds {
     private static final Map<CreateWorldScreen, Applied> WAITING = new WeakHashMap<>();
     /** Each screen's preset whose stated layers the world keeps with Flatgen's pack. */
     private static final Map<CreateWorldScreen, Applied> KEPT = new WeakHashMap<>();
+    /** What to do on each screen once its waiting preset is applied, as creating the world (F36). */
+    private static final Map<CreateWorldScreen, Runnable> SETTLED = new WeakHashMap<>();
     /** The screens listened to, each once. */
     private static final Set<CreateWorldScreen> FOLLOWED = Collections.newSetFromMap(new WeakHashMap<>());
     private static final String LEFT_OUT = "The game did not take Flatgen's data pack of stated layers, so their "
@@ -123,6 +125,19 @@ public final class StatedWorlds {
         return StatedPresets.restored(world, readBacks);
     }
 
+    /**
+     * Does this once the world on the screen keeps the preset last applied: as soon as the screen's listeners have been
+     * told, or, while the game takes Flatgen's data pack, once it has and the preset is applied; not when the game
+     * refuses the pack, the Create World screen then showing as it is.
+     */
+    public static void whenSettled(CreateWorldScreen screen, Runnable action) {
+        if (WAITING.containsKey(screen)) {
+            SETTLED.put(screen, action);
+        } else {
+            ClientTasks.later(action);
+        }
+    }
+
     /** Waits for the screen's data packs, which this starts the game taking again. */
     private static boolean await(CreateWorldScreen screen, Applied applied, Runnable reload) {
         WAITING.put(screen, applied);
@@ -141,6 +156,7 @@ public final class StatedWorlds {
     private static void forget(CreateWorldScreen screen) {
         WAITING.remove(screen);
         KEPT.remove(screen);
+        SETTLED.remove(screen);
     }
 
     private static void followOnce(CreateWorldScreen screen) {
@@ -190,12 +206,13 @@ public final class StatedWorlds {
         WorldPack.discard(screen);
     }
 
-    /** Applies the preset as the world keeps it, the world's data packs being as it needs. */
+    /** Applies the preset as the world keeps it, the world's data packs being as it needs, then what waits for it. */
     private static void keep(CreateWorldScreen screen, Applied applied, HolderLookup.Provider registries) {
         PresetAtDone.apply(screen, StatedPresets.forTheWorld(applied.preset()), registries, applied.installed());
         if (applied.pack().isPresent()) {
             KEPT.put(screen, applied);
         }
+        Optional.ofNullable(SETTLED.remove(screen)).ifPresent(ClientTasks::later);
     }
 
     private static boolean isIn(WorldCreationContext context, Applied applied) {
@@ -205,6 +222,7 @@ public final class StatedWorlds {
     /** The game kept the world's data packs as they were: the Create World screen shows, the preset as applied. */
     private static void failed(CreateWorldScreen screen, String message) {
         WAITING.remove(screen);
+        SETTLED.remove(screen);
         Flatgen.LOGGER.warn(message);
         if (Screens.current() != screen) {
             Screens.show(screen);

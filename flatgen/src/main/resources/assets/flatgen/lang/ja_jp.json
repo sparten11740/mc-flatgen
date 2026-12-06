@@ -59,6 +59,8 @@
   "flatgen.editor.too_tall": "そのプリセットはワールドの高さ%sブロックを超えるため、エディターは今の地層のままにしました",
   "flatgen.editor.undo": "元に戻す",
   "flatgen.editor.vanilla": "標準エディター",
+  "flatgen.editor.create_world": "ワールドを作成",
+  "flatgen.editor.create_world_tip": "この設定を適用してすぐにワールドを作成します",
   "flatgen.editor.states_notice": "データパック",
   "flatgen.editor.states_notice_tip": "高度な地層の設定には小さなデータパックが必要です。ゲームが実験的な設定について確認します。",
   "flatgen.editor.vanilla_question": "標準エディターを開きますか？",

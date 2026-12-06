@@ -59,6 +59,8 @@
   "flatgen.editor.too_tall": "Ten szablon jest wyższy niż świat (wysokość: %s), więc edytor zachował własny",
   "flatgen.editor.undo": "Cofnij",
   "flatgen.editor.vanilla": "Edytor gry",
+  "flatgen.editor.create_world": "Utwórz świat",
+  "flatgen.editor.create_world_tip": "Stosuje te ustawienia i od razu tworzy świat",
   "flatgen.editor.states_notice": "Paczka danych",
   "flatgen.editor.states_notice_tip": "Zaawansowane ustawienia warstw wymagają małej paczki danych. Gra zapyta o ustawienia eksperymentalne.",
   "flatgen.editor.vanilla_question": "Otworzyć edytor gry?",

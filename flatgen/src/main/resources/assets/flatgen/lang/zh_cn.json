@@ -59,6 +59,8 @@
   "flatgen.editor.too_tall": "这个预设比世界的%s格还高，所以编辑器保留了原来的层",
   "flatgen.editor.undo": "撤销",
   "flatgen.editor.vanilla": "原版编辑器",
+  "flatgen.editor.create_world": "创建世界",
+  "flatgen.editor.create_world_tip": "应用这些设置并立即创建世界",
   "flatgen.editor.states_notice": "数据包",
   "flatgen.editor.states_notice_tip": "高级层设置需要一个小数据包。游戏会询问实验性设置。",
   "flatgen.editor.vanilla_question": "打开原版编辑器？",

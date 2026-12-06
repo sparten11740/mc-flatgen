@@ -59,6 +59,8 @@
   "flatgen.editor.too_tall": "That preset is taller than the world, %s blocks, so the editor kept its own",
   "flatgen.editor.undo": "Undo",
   "flatgen.editor.vanilla": "Game's editor",
+  "flatgen.editor.create_world": "Create world",
+  "flatgen.editor.create_world_tip": "Applies these settings and creates the world now",
   "flatgen.editor.states_notice": "Data pack",
   "flatgen.editor.states_notice_tip": "Advanced layer settings require a small data pack. Expect the game to ask about experimental settings.",
   "flatgen.editor.vanilla_question": "Open the game's editor?",

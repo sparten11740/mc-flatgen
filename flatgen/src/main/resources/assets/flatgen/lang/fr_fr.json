@@ -59,6 +59,8 @@
   "flatgen.editor.too_tall": "Ce préréglage dépasse la hauteur du monde (%s blocs), l'éditeur a donc gardé le sien",
   "flatgen.editor.undo": "Défaire",
   "flatgen.editor.vanilla": "Éditeur du jeu",
+  "flatgen.editor.create_world": "Créer le monde",
+  "flatgen.editor.create_world_tip": "Applique ces réglages et crée le monde maintenant",
   "flatgen.editor.states_notice": "Pack de données",
   "flatgen.editor.states_notice_tip": "Les réglages avancés des couches demandent un petit pack de données. Le jeu demandera une confirmation pour les paramètres expérimentaux.",
   "flatgen.editor.vanilla_question": "Ouvrir l'éditeur du jeu ?",

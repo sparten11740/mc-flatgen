@@ -189,17 +189,20 @@ public final class EditorScreen extends FlatgenScreen {
         return widgets;
     }
 
-    /** Undo, redo and what the panels place at the left; Cancel and Done at the right. */
+    /** Undo, redo and what the panels place at the left; Cancel, Done and Create world at the right. */
     private List<Widget> footer(Frame frame, EditorLayout laid) {
         Icon cross = Icon.line("cross");
         Icon check = Icon.line("check");
+        Icon play = Icon.line("play");
+        Component create = Component.translatable("flatgen.editor.create_world");
         List<Rect> actions = frame.page.actions(actionWidth(cross, CommonComponents.GUI_CANCEL),
-                actionWidth(check, CommonComponents.GUI_DONE));
-        Rect cancel = actions.get(0);
-        Rect done = actions.get(1);
+                actionWidth(check, CommonComponents.GUI_DONE), actionWidth(play, create));
         List<Widget> widgets = new ArrayList<>(laid.widgets(EditorRegion.FOOTER));
-        widgets.add(new TextButton(cross, CommonComponents.GUI_CANCEL, cancel, this::onClose));
-        widgets.add(new TextButton(check, CommonComponents.GUI_DONE, done, this::done).kind(Look.ButtonKind.PRIMARY));
+        widgets.add(new TextButton(cross, CommonComponents.GUI_CANCEL, actions.get(0), this::onClose));
+        widgets.add(new TextButton(check, CommonComponents.GUI_DONE, actions.get(1), this::done)
+                .kind(Look.ButtonKind.PRIMARY));
+        widgets.add(new TextButton(play, () -> create, actions.get(2), this::createWorld, () -> true,
+                () -> List.of(create, Component.translatable("flatgen.editor.create_world_tip"))));
         return widgets;
     }
 
@@ -339,6 +342,12 @@ public final class EditorScreen extends FlatgenScreen {
         if (!StatedWorlds.apply(parent, history.current().preset(), context.worldgenLoadContext(), worldOptions)) {
             onClose();
         }
+    }
+
+    /** Applies the preset as Done does, then creates the world once it keeps it (F36). */
+    private void createWorld() {
+        done();
+        StatedWorlds.whenSettled(parent, () -> WorldCreation.create(parent));
     }
 
     /** Opens the game's own editor on the layers as Flatgen has them now; its Cancel leaves the world as it was. */

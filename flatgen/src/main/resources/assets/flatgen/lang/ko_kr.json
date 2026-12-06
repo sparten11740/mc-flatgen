@@ -59,6 +59,8 @@
   "flatgen.editor.too_tall": "이 사전 설정은 세계 높이(%s블록)보다 높아서, 편집기가 원래 설정을 유지했습니다",
   "flatgen.editor.undo": "실행 취소",
   "flatgen.editor.vanilla": "게임 편집기",
+  "flatgen.editor.create_world": "세계 만들기",
+  "flatgen.editor.create_world_tip": "이 설정을 적용하고 바로 세계를 만듭니다",
   "flatgen.editor.states_notice": "데이터 팩",
   "flatgen.editor.states_notice_tip": "고급 레이어 설정에는 작은 데이터 팩이 필요합니다. 게임이 실험적 설정에 대해 물어봅니다.",
   "flatgen.editor.vanilla_question": "게임 편집기를 열까요?",

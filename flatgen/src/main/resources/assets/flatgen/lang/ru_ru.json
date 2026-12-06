@@ -59,6 +59,8 @@
   "flatgen.editor.too_tall": "Этот шаблон выше мира (высота: %s), поэтому в редакторе осталось прежнее",
   "flatgen.editor.undo": "Отменить",
   "flatgen.editor.vanilla": "Редактор игры",
+  "flatgen.editor.create_world": "Создать мир",
+  "flatgen.editor.create_world_tip": "Применяет эти настройки и сразу создаёт мир",
   "flatgen.editor.states_notice": "Набор данных",
   "flatgen.editor.states_notice_tip": "Расширенным настройкам слоёв нужен небольшой набор данных. Игра спросит об экспериментальных настройках.",
   "flatgen.editor.vanilla_question": "Открыть редактор игры?",

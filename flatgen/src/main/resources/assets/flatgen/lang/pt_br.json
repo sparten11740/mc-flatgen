@@ -59,6 +59,8 @@
   "flatgen.editor.too_tall": "Esse modelo é mais alto que o mundo (%s blocos), então o editor ficou com o que tinha",
   "flatgen.editor.undo": "Desfazer",
   "flatgen.editor.vanilla": "Editor do jogo",
+  "flatgen.editor.create_world": "Criar mundo",
+  "flatgen.editor.create_world_tip": "Aplica estas configurações e cria o mundo agora",
   "flatgen.editor.states_notice": "Pacote de dados",
   "flatgen.editor.states_notice_tip": "Configurações avançadas de camada precisam de um pequeno pacote de dados. O jogo vai perguntar sobre configurações experimentais.",
   "flatgen.editor.vanilla_question": "Abrir o editor do jogo?",
