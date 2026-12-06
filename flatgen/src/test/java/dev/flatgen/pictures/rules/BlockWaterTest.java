@@ -33,6 +33,12 @@ class BlockWaterTest {
     }
 
     @Test
+    void readsAPartWithoutTheFaceWhereItTouchesAnotherAsSolid() {
+        assertEquals(List.of(), BlockWater.wet(List.of(0F), List.of(0.5F, 1F)));
+        assertEquals(List.of(), BlockWater.wet(List.of(0F, 0.5F), List.of(1F)));
+    }
+
+    @Test
     void layStairsWaterInTheirOpenHalfWithItsNorthSideAndNoEastSide() {
         List<BlockPicture.Face> stairs = new ArrayList<>(BlockPictureTest.box(0, 0, 0, 1, 0.5F, 1));
         stairs.addAll(BlockPictureTest.box(0.5F, 0.5F, 0, 1, 1, 1));

@@ -57,17 +57,33 @@ final class BlockWater {
         return wet;
     }
 
-    /** A column's solid parts: each top paired with the highest bottom below it not yet paired, else the ground. */
+    /**
+     * A column's solid parts, walked from the ground up: a bottom face starts one, a top face ends it. The game's
+     * models leave out the faces where two of their parts touch, so a bottom inside a part, or a top outside one,
+     * carries the solid on from where it was.
+     */
     private static List<float[]> solids(List<Float> bottoms, List<Float> tops) {
-        List<Float> unpaired = new ArrayList<>(bottoms);
+        List<float[]> edges = new ArrayList<>();
+        bottoms.forEach(height -> edges.add(new float[] {height, 0}));
+        tops.forEach(height -> edges.add(new float[] {height, 1}));
+        edges.sort(Comparator.<float[]>comparingDouble(edge -> edge[0]).thenComparingDouble(edge -> -edge[1]));
         List<float[]> solids = new ArrayList<>();
-        for (float top : tops.stream().sorted().toList()) {
-            Optional<Float> bottom = unpaired.stream().filter(height -> height < top - NEAR)
-                    .max(Comparator.naturalOrder());
-            bottom.ifPresent(unpaired::remove);
-            solids.add(new float[] {bottom.orElse(0F), top});
+        float start = 0;
+        float lastTop = 0;
+        boolean inside = false;
+        for (float[] edge : edges) {
+            if (edge[1] == 0 && !inside) {
+                start = edge[0];
+                inside = true;
+            } else if (edge[1] == 1) {
+                solids.add(new float[] {inside ? start : lastTop, edge[0]});
+                lastTop = edge[0];
+                inside = false;
+            }
         }
-        solids.sort(Comparator.comparingDouble(solid -> solid[0]));
+        if (inside) {
+            solids.add(new float[] {start, 1});
+        }
         return solids;
     }
 
