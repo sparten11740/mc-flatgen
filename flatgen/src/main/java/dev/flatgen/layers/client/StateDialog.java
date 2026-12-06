@@ -152,8 +152,9 @@ final class StateDialog {
             Rect line = new Rect(place.x(), y + SECTION / 2 - 1, place.width(), 1);
             widgets.add((canvas, mouseX, mouseY) -> canvas.fill(line, Look.DIVIDER));
             Component back = Component.translatable("flatgen.state.reset");
-            Rect reset = new Rect(place.x(), y + SECTION, TextButton.width(editor.textWidth(back)), FOOTER);
-            widgets.add(new TextButton(Icon.line("undo"), () -> back, reset, () -> act(new LayerEdits.ClearState()),
+            Icon undo = Icon.line("undo");
+            Rect reset = new Rect(place.x(), y + SECTION, TextButton.width(undo, editor.textWidth(back)), FOOTER);
+            widgets.add(new TextButton(undo, () -> back, reset, () -> act(new LayerEdits.ClearState()),
                     () -> layer().hasState(), () -> List.of(back)));
             return widgets;
         }

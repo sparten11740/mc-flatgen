@@ -68,7 +68,7 @@ public final class EditorLayout {
     public TextButton button(EditorRegion region, Icon icon, Component name, Runnable action, BooleanSupplier usable,
             Supplier<List<Component>> more) {
         FlowLayout flow = flow(region);
-        int named = TextButton.width(textWidth.applyAsInt(name));
+        int named = TextButton.width(icon, textWidth.applyAsInt(name));
         int width = flow.rest().width() >= named ? named : region.rowHeight();
         TextButton button = new TextButton(icon, () -> name, flow.next(width), action, usable,
                 () -> Stream.concat(Stream.of(name), more.get().stream()).toList());

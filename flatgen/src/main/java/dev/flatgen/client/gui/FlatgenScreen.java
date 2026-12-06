@@ -87,9 +87,9 @@ public abstract class FlatgenScreen extends GameScreen {
         return font.width(McCanvas.styled(text, style, pixelsPerUnit()));
     }
 
-    /** How wide one of the footer's actions with a picture and these words is: wide enough for both, never narrow. */
-    protected int actionWidth(Component label) {
-        return Math.max(PageFrame.MIN_ACTION_WIDTH, TextButton.width(textWidth(label)));
+    /** How wide one of the footer's actions with this picture and these words is: as wide as both need. */
+    protected int actionWidth(Icon picture, Component label) {
+        return TextButton.width(picture, textWidth(label));
     }
 
     /** Body text in lines no wider than this, as this screen draws it. */

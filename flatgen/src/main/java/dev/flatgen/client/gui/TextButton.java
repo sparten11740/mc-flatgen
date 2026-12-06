@@ -42,14 +42,14 @@ public final class TextButton implements Control {
         this(icon, () -> label, bounds, action, () -> true, List::of);
     }
 
-    /** How wide a button with a picture is whose label is this wide, in GUI pixels. */
-    public static int width(int labelWidth) {
-        return ButtonLayout.width(labelWidth, 0);
+    /** How wide a button with this picture is whose label is this wide, in GUI pixels. */
+    public static int width(Icon picture, int labelWidth) {
+        return ButtonLayout.width(shown(picture), labelWidth, 0);
     }
 
-    /** How wide a button with this picture, perhaps wider than an icon, is whose label is this wide, in GUI pixels. */
-    public static int width(Icon picture, int labelWidth) {
-        return width(labelWidth) + picture.width() - Icon.SIZE;
+    /** How wide a picture's visible part is, which a button lays out: a line drawing's, not its square's. */
+    static int shown(Icon picture) {
+        return picture.width() - 2 * picture.inset();
     }
 
     /** The button drawn as one of the look's kinds, such as the green one that goes ahead. */
@@ -71,14 +71,14 @@ public final class TextButton implements Control {
         boolean hovered = bounds.contains(mouseX, mouseY);
         canvas.sprite(Look.button(kind, hovered, usable), bounds);
         Component words = label.get();
-        int wider = icon.width() - Icon.SIZE;
-        ButtonLayout.Parts parts = ButtonLayout.layOut(bounds, canvas.textWidth(words) + wider, 0);
+        ButtonLayout.Parts parts = ButtonLayout.layOut(bounds, shown(icon), canvas.textWidth(words), 0);
         if (parts.pictureOnly()) {
             drawPicture(canvas, bounds.x() + (bounds.width() - icon.width()) / 2,
                     bounds.y() + (bounds.height() - Icon.SIZE) / 2, usable);
         } else {
-            drawPicture(canvas, parts.pictureX(), TextStyle.BODY.pictureTop(bounds.y(), bounds.height()), usable);
-            canvas.text(words, parts.wordsX() + wider, TextStyle.BODY.top(bounds.y(), bounds.height()),
+            drawPicture(canvas, parts.pictureX() - icon.inset(), TextStyle.BODY.pictureTop(bounds.y(),
+                    bounds.height()), usable);
+            canvas.text(words, parts.wordsX(), TextStyle.BODY.top(bounds.y(), bounds.height()),
                     usable ? kind.label() : Look.DISABLED);
         }
         List<Component> lines = tooltip.get();

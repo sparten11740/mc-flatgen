@@ -63,6 +63,8 @@ import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
  * screen; Cancel leaves it.
  */
 public final class EditorScreen extends FlatgenScreen {
+    /** The Advanced switch's picture. */
+    private static final Icon ADVANCED = Icon.line("advanced");
     /** The width of a region without an end, in GUI pixels, for measuring what panels place in it. */
     private static final int UNBOUNDED = 100_000;
     /** Space between the header's picture and the title, in GUI pixels. */
@@ -157,7 +159,7 @@ public final class EditorScreen extends FlatgenScreen {
                 TextStyle.TITLE, Look.TEXT));
         widgets.add(new WidgetGroup(DimensionTabs.layOut(editor, frame.tabs)));
         widgets.add(new WidgetGroup(laid.widgets(EditorRegion.HEADER)));
-        widgets.add(new Toggle(Icon.line("advanced"), advancedLabel, frame.advanced, () -> advanced,
+        widgets.add(new Toggle(ADVANCED, advancedLabel, frame.advanced, () -> advanced,
                 this::turnAdvancedOver, () -> true,
                 () -> List.of(advancedLabel, Component.translatable("flatgen.editor.advanced_tip"))));
         return widgets;
@@ -189,14 +191,15 @@ public final class EditorScreen extends FlatgenScreen {
 
     /** Undo, redo and what the panels place at the left; Cancel and Done at the right. */
     private List<Widget> footer(Frame frame, EditorLayout laid) {
-        List<Rect> actions = frame.page.actions(actionWidth(CommonComponents.GUI_CANCEL),
-                actionWidth(CommonComponents.GUI_DONE));
+        Icon cross = Icon.line("cross");
+        Icon check = Icon.line("check");
+        List<Rect> actions = frame.page.actions(actionWidth(cross, CommonComponents.GUI_CANCEL),
+                actionWidth(check, CommonComponents.GUI_DONE));
         Rect cancel = actions.get(0);
         Rect done = actions.get(1);
         List<Widget> widgets = new ArrayList<>(laid.widgets(EditorRegion.FOOTER));
-        widgets.add(new TextButton(Icon.line("cross"), CommonComponents.GUI_CANCEL, cancel, this::onClose));
-        widgets.add(new TextButton(Icon.line("check"), CommonComponents.GUI_DONE, done, this::done)
-                .kind(Look.ButtonKind.PRIMARY));
+        widgets.add(new TextButton(cross, CommonComponents.GUI_CANCEL, cancel, this::onClose));
+        widgets.add(new TextButton(check, CommonComponents.GUI_DONE, done, this::done).kind(Look.ButtonKind.PRIMARY));
         return widgets;
     }
 
@@ -218,7 +221,7 @@ public final class EditorScreen extends FlatgenScreen {
             layers = new Rect(world.right() + PageFrame.GAP, body.y(), aside.x() - 2 * PageFrame.GAP - world.right(),
                     body.height());
             int controlTop = (PageFrame.HEADER - DimensionTabs.HEIGHT) / 2;
-            int switchWidth = Toggle.width(textWidth(Component.translatable("flatgen.editor.advanced")));
+            int switchWidth = Toggle.width(ADVANCED, textWidth(Component.translatable("flatgen.editor.advanced")));
             advanced = new Rect(width - PageFrame.MARGIN - switchWidth, controlTop, switchWidth, DimensionTabs.HEIGHT);
             int tabsWidth = DimensionTabs.width(editor);
             int titleRight = PageFrame.MARGIN + Icon.SIZE + TITLE_GAP + textWidth(title, TextStyle.TITLE);

@@ -170,7 +170,7 @@ public final class LibraryScreen extends FlatgenScreen {
                 PictureButton.SIZE);
         moreButton = more;
         Component saveLabel = Component.translatable("flatgen.library.save_new");
-        int saveWidth = TextButton.width(textWidth(saveLabel));
+        int saveWidth = TextButton.width(Icon.badged(BOOK_TO_WRITE, "badge_plus"), textWidth(saveLabel));
         Rect save = new Rect(more.x() - GAP - saveWidth, top, saveWidth, PictureButton.SIZE);
         int searchWidth = Math.min(TextField.searchWidth(SEARCH_WIDTH), save.x() - 2 * GAP - searchX);
         return List.of(back,
@@ -215,8 +215,8 @@ public final class LibraryScreen extends FlatgenScreen {
                         this::pickedIsPlayers));
         Component defaultLabel = Component.translatable("flatgen.library.default");
         Component useLabel = Component.translatable("flatgen.library.apply");
-        int toggleWidth = Toggle.width(textWidth(defaultLabel));
-        int useWidth = actionWidth(useLabel);
+        int toggleWidth = Toggle.width(DEFAULT, textWidth(defaultLabel));
+        int useWidth = actionWidth(Icon.line("check"), useLabel);
         int[] widths = actions.stream().mapToInt(action -> TextButton.width(action.icon(), textWidth(action.label())))
                 .toArray();
         if (IntStream.of(widths).sum() + toggleWidth + useWidth + (actions.size() + 1) * GAP > room) {

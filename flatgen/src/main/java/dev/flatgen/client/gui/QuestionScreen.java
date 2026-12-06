@@ -74,8 +74,8 @@ public final class QuestionScreen extends FlatgenScreen {
         int titleTop = dialog.y() + PADDING + Icon.SIZE + GAP;
         int wordsTop = titleTop + TextStyle.TITLE.lineHeight() + GAP;
         int buttonsY = wordsTop + wordsHeight + GAP;
-        int yesWidth = actionWidth(yesAnswer.label());
-        int noWidth = actionWidth(noAnswer.label());
+        int yesWidth = actionWidth(yesAnswer.icon(), yesAnswer.label());
+        int noWidth = actionWidth(noAnswer.icon(), noAnswer.label());
         int yesX = dialog.right() - PADDING - yesWidth;
         Widget answerYes = new TextButton(yesAnswer.icon(), yesAnswer.label(), new Rect(yesX, buttonsY,
                 yesWidth, BUTTON_HEIGHT), this::answerYes).kind(Look.ButtonKind.DANGER);

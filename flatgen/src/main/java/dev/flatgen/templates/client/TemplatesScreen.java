@@ -205,12 +205,13 @@ public final class TemplatesScreen extends FlatgenScreen {
     /** The note on what Use does at the left and Use at the right; Back in the header leaves, as the library has it. */
     private List<Widget> footer(PageFrame frame) {
         Component use = Component.translatable("flatgen.templates.use");
-        Rect action = frame.actions(actionWidth(use)).get(0);
+        Icon check = Icon.line("check");
+        Rect action = frame.actions(actionWidth(check, use)).get(0);
         Rect row = frame.footerRow();
         return List.of(new Caption(() -> Component.translatable("flatgen.templates.use_note"),
                         new Rect(row.x(), row.y(), action.x() - GAP - row.x(), row.height()), TextStyle.BODY,
                         Look.MUTED),
-                new TextButton(Icon.line("check"), () -> use, action, this::use, () -> true,
+                new TextButton(check, () -> use, action, this::use, () -> true,
                         () -> List.of(Component.translatable("flatgen.templates.use_tip")))
                         .kind(Look.ButtonKind.PRIMARY));
     }

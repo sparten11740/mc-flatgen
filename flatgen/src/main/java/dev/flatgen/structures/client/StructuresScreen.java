@@ -77,7 +77,7 @@ public final class StructuresScreen extends FlatgenScreen {
         return List.of(
                 new ScrollGroup(body, top -> content(new Rect(body.x(), top, body.width(), 0))),
                 new TextButton(Icon.line("check"), CommonComponents.GUI_DONE,
-                        frame.actions(actionWidth(CommonComponents.GUI_DONE)).get(0), this::onClose)
+                        frame.actions(actionWidth(Icon.line("check"), CommonComponents.GUI_DONE)).get(0), this::onClose)
                         .kind(Look.ButtonKind.PRIMARY));
     }
 

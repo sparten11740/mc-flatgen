@@ -79,7 +79,8 @@ public final class DimensionPanel implements EditorPanel {
         Component name = DimensionPictures.name(dimension);
         Rect line = new Rect(area.x(), top + GAME_MADE_PICTURE + 2 * SPACING + TextStyle.TITLE.lineHeight(),
                 area.width(), TextStyle.BODY.lineHeight());
-        int buttonWidth = TextButton.width(editor.textWidth(makeFlatName(dimension)));
+        int buttonWidth = TextButton.width(Icon.own(DimensionPictures.flat(dimension)),
+                editor.textWidth(makeFlatName(dimension)));
         Rect button = new Rect(area.x() + (area.width() - buttonWidth) / 2, line.bottom() + 2 * SPACING, buttonWidth,
                 MAKE_FLAT_HEIGHT);
         Rect picture = new Rect(area.x() + (area.width() - GAME_MADE_PICTURE) / 2, top, GAME_MADE_PICTURE,

@@ -51,16 +51,16 @@ public final class Toggle implements Control {
         boolean canUse = usable.getAsBoolean();
         boolean hovered = bounds.contains(mouseX, mouseY);
         canvas.button(bounds, hovered, canUse);
-        ButtonLayout.Parts parts = ButtonLayout.layOut(bounds, 0, SWITCH_WIDTH);
-        Rect picture = new Rect(parts.pictureX(), TextStyle.BODY.pictureTop(bounds.y(), bounds.height()), Icon.SIZE,
-                Icon.SIZE);
+        ButtonLayout.Parts parts = ButtonLayout.layOut(bounds, TextButton.shown(icon), 0, SWITCH_WIDTH);
+        Rect picture = new Rect(parts.pictureX() - icon.inset(), TextStyle.BODY.pictureTop(bounds.y(),
+                bounds.height()), icon.width(), Icon.SIZE);
         icon.draw(canvas, picture.x(), picture.y());
         if (!canUse) {
             canvas.dim(picture);
         }
         canvas.text(canvas.fitted(label, parts.wordsWidth(), TextStyle.BODY), parts.wordsX(),
                 TextStyle.BODY.top(bounds.y(), bounds.height()), canUse ? Look.TEXT : Look.DISABLED);
-        drawSwitch(canvas, parts.trailingX().orElseThrow(), bounds.y() + (bounds.height() - SWITCH_HEIGHT) / 2,
+        drawSwitch(canvas, parts.trailingX().orElseThrow(), picture.y() + (Icon.SIZE - SWITCH_HEIGHT) / 2,
                 on.getAsBoolean());
         List<Component> lines = tooltip.get();
         if (hovered && !lines.isEmpty()) {
@@ -100,9 +100,9 @@ public final class Toggle implements Control {
                 Boolean.toString(on.getAsBoolean())));
     }
 
-    /** How wide a toggle is whose label is this wide, in GUI pixels: its picture, the label and the switch. */
-    public static int width(int labelWidth) {
-        return ButtonLayout.width(labelWidth, SWITCH_WIDTH);
+    /** How wide a toggle with this picture is whose label is this wide, in GUI pixels: picture, label and switch. */
+    public static int width(Icon picture, int labelWidth) {
+        return ButtonLayout.width(TextButton.shown(picture), labelWidth, SWITCH_WIDTH);
     }
 
     /** Draws a switch, green with its knob at the right while on, grey with it at the left while off. */
