@@ -91,6 +91,10 @@ and fully qualified names alike, and fails on a reference against this table (F0
   on, is a `//? if` block as Glowline's is, the one place a difference that large is not a tree class.
 - Loader code lives in `platform/<loader>/`; each loader's build excludes the others' folders. Shared code names no
   loader; `//? if neoforge` and friends appear only in build-adjacent code where a tree class would be heavier.
+- Each loader opens the game's private members its own way from one list (F34): Fabric's access widener, in the game's
+  own names. The NeoForge build turns it into an access transformer; Forge 1.20.1's, in the game's intermediate names,
+  is kept by hand, each line naming the widener's member, which a test compares. `common.gradle.kts` leaves the widener
+  and Fabric's mixins out of the other loaders' jars and puts their transformer in META-INF.
 
 ### 3.3 GUI toolkit
 

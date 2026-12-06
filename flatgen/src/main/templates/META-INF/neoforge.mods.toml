@@ -17,6 +17,10 @@ description='''${mod_description}'''
 [[mixins]]
 config="${mod_id}.mixins.json"
 
+# Opens the Create World screen's data-pack folder and reload, for the data pack of stated layers (F34).
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"

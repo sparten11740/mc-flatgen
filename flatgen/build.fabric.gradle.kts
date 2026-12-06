@@ -10,7 +10,23 @@ plugins {
 fun prop(name: String) = property(name).toString()
 
 val minecraft = prop("minecraft_version")
+val modId = parent!!.property("mod_id").toString()
 val treeDir = parent!!.projectDir
+// Opens the Create World screen's data-pack folder and reload (src/main/resources/flatgen.accesswidener, F34). Its
+// Mojang names are official where the game ships with them (26.x) and named where Loom maps the game to them, so an
+// unobfuscated node reads a copy headed official.
+val accessWidenerHeader = "accessWidener v2 " + if (loomx.isUnobfuscated) "official" else "named"
+val accessWidener = treeDir.resolve("src/main/resources/$modId.accesswidener").let { source ->
+    val text = source.readText()
+    if (text.startsWith(accessWidenerHeader)) {
+        source
+    } else {
+        layout.buildDirectory.file("generated/accessWidener/$modId.accesswidener").get().asFile.also {
+            it.parentFile.mkdirs()
+            it.writeText(text.replaceFirst(Regex("^accessWidener v2 \\w+"), accessWidenerHeader))
+        }
+    }
+}
 
 // Fabric's metadata, which common.gradle.kts generates from its template.
 extra["metadataTemplates"] = listOf("fabric.mod.json")
@@ -75,9 +91,17 @@ tasks.named("check") {
 extra["blockpilotConfiguration"] = if (loomx.isUnobfuscated) "localRuntime" else "modLocalRuntime"
 apply(from = treeDir.resolve("blockpilot.gradle.kts"))
 
+// The jar's copy, which Loom remaps with the jar, has the header the game was set up with.
+tasks.processResources {
+    filesMatching("$modId.accesswidener") {
+        filter { line -> if (line.startsWith("accessWidener v2 ")) accessWidenerHeader else line }
+    }
+}
+
 // The dev client loads the GameTests' mod too, for its fixtures (a world option and its template), as NeoForge's
 // client run does with the GameTests' source set registered to Flatgen's mod.
 loom {
+    accessWidenerPath = accessWidener
     runs {
         named("client") {
             runDirectory = layout.projectDirectory.dir("run")

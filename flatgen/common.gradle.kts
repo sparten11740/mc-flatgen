@@ -38,6 +38,18 @@ val sourceSets = the<SourceSetContainer>()
 sourceSets.named("main") {
     java.exclude(otherLoaders)
 }
+
+// Each loader opens the game's private members its own way from one list, the widener in the game's own names (F34):
+// Fabric reads it, and the other loaders leave it and Fabric's mixins out and carry the transformer their build names
+// as extra["accessTransformer"] in META-INF.
+if (loader != "fabric") {
+    val accessTransformer = extra["accessTransformer"] as File
+    tasks.named<ProcessResources>("processResources") {
+        exclude("$modId-fabric.mixins.json", "$modId.accesswidener")
+        from(accessTransformer) { into("META-INF") }
+    }
+}
+
 // The GameTests (src/gametest), whichever way the loader's build makes their source set: the other loaders' halves
 // stay out of it too.
 sourceSets.matching { it.name == "gametest" }.all {
@@ -164,9 +176,10 @@ sourceSets.named("main") {
 
 tasks.named<Test>("test") {
     useJUnitPlatform()
-    // The sources as checked in, the git hooks and the build files the pre-push hook reads, and the backlog, which the
-    // tests about the project itself read (BoundariesTest, CodeStyleTest, GitHooksTest, BacklogTest): inputs of the
-    // task too, so that changing them runs those tests again rather than taking a result from the build cache.
+    // The sources as checked in, the git hooks and the build files the pre-push hook reads, the backlog and the access
+    // lists, which the tests about the project itself read (BoundariesTest, CodeStyleTest, GitHooksTest, BacklogTest,
+    // AccessListsTest): inputs of the task too, so that changing them runs those tests again rather than taking a
+    // result from the build cache.
     systemProperty("flatgen.project", treeDir.path)
     inputs.files(fileTree(treeDir.resolve("src")) { include("**/*.java") })
         .withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -175,4 +188,7 @@ tasks.named<Test>("test") {
         .withPropertyName("gitHooks").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(rootProject.fileTree("docs/backlog"))
         .withPropertyName("backlog").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(treeDir.resolve("src/main/resources/$modId.accesswidener"),
+        treeDir.resolve("src/1.20.1/accesstransformer.cfg"))
+        .withPropertyName("accessLists").withPathSensitivity(PathSensitivity.RELATIVE)
 }

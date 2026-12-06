@@ -1,0 +1,6 @@
+accessWidener v2 named
+# The Create World screen's own way to add a data pack: its temporary data-pack folder with the screen's pack
+# repository, and its reload, which Flatgen runs for the data pack of stated layers (F34; docs/plan.md decision 2.3).
+# The build gives 26.x, which ships with these names, the header official.
+accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen getDataPackSelectionSettings (Lnet/minecraft/world/level/WorldDataConfiguration;)Lcom/mojang/datafixers/util/Pair;
+accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen tryApplyNewDataPacks (Lnet/minecraft/server/packs/repository/PackRepository;ZLjava/util/function/Consumer;)V

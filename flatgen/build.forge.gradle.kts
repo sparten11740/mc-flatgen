@@ -11,6 +11,10 @@ fun prop(name: String) = property(name).toString()
 
 val modId = parent!!.property("mod_id").toString()
 val treeDir = parent!!.projectDir
+// Opens the Create World screen's data-pack folder and reload (F34), as flatgen.accesswidener does on Fabric:
+// src/<tree>'s copy, in the game's intermediate names, as Forge runs the game and ModDevGradle applies it.
+val accessTransformer = treeDir.resolve("src/${prop("version_sources")}/accesstransformer.cfg")
+extra["accessTransformer"] = accessTransformer
 
 // Forge's metadata, which common.gradle.kts generates from its templates: the mod's, and the pack.mcmeta without which
 // Forge 1.20.1 serves none of the mod's resources.
@@ -45,6 +49,7 @@ legacyForge {
     } else {
         version = "${prop("minecraft_version")}-${prop("forge_version")}"
     }
+    accessTransformers.from(accessTransformer)
 
     parchment {
         minecraftVersion = prop("parchment_minecraft_version")
@@ -88,10 +93,9 @@ dependencies {
     annotationProcessor("org.spongepowered:mixin:${prop("mixin_version")}:processor")
 }
 
-// Fabric's mixins stay out of this jar, and Fabric's GameTest mod out of the GameTests; the shared mixin config names
-// the refmap, which only this build writes.
+// Fabric's GameTest mod stays out of the GameTests, and the shared mixin config names the refmap, which only this build
+// writes.
 tasks.processResources {
-    exclude("$modId-fabric.mixins.json")
     doLast {
         val config = destinationDir.resolve("$modId.mixins.json")
         @Suppress("UNCHECKED_CAST")

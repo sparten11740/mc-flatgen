@@ -10,6 +10,24 @@ fun prop(name: String) = property(name).toString()
 
 val modId = parent!!.property("mod_id").toString()
 val treeDir = parent!!.projectDir
+// NeoForge's transformer, made from the widener (src/main/resources/flatgen.accesswidener, F34), which opens the same
+// members in the same names: each accessible method public. Anything else a widener may say fails the build here.
+val accessTransformer = layout.buildDirectory.file("generated/accessTransformer/accesstransformer.cfg").get().asFile
+    .also { file ->
+        val lines = treeDir.resolve("src/main/resources/$modId.accesswidener").readLines().drop(1)
+            .map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+            .map { line ->
+                val parts = line.split(Regex("\\s+"))
+                require(parts.size == 5 && parts[0] == "accessible" && parts[1] == "method") {
+                    "the build makes NeoForge's transformer of accessible methods only, not: $line"
+                }
+                "public ${parts[2].replace('/', '.')} ${parts[3]}${parts[4]}"
+            }
+        file.parentFile.mkdirs()
+        val header = "# Made by the build from $modId.accesswidener."
+        file.writeText((listOf(header) + lines).joinToString("\n", postfix = "\n"))
+    }
+extra["accessTransformer"] = accessTransformer
 
 // NeoForge's metadata, which common.gradle.kts generates from its template.
 extra["metadataTemplates"] = listOf("META-INF/neoforge.mods.toml")
@@ -38,6 +56,7 @@ apply(from = treeDir.resolve("blockpilot.gradle.kts"))
 
 neoForge {
     version = prop("neo_version")
+    accessTransformers.from(accessTransformer)
 
     // Parameter names for the obfuscated releases up to 1.21.x; from 26.1 on the game ships with its own.
     if (hasProperty("parchment_mappings_version")) {
@@ -73,11 +92,7 @@ tasks.named("check") {
 
 neoForge.ideSyncTask(tasks.named("generateModMetadata"))
 
-// Fabric's mixins stay out of this jar, and Fabric's GameTest mod out of the GameTests: NeoForge reaches the game
-// through its events and finds the GameTests by their holder.
-tasks.processResources {
-    exclude("$modId-fabric.mixins.json")
-}
+// Fabric's GameTest mod stays out of the GameTests: NeoForge finds them by their holder.
 tasks.named<ProcessResources>("processGametestResources") {
     exclude("fabric.mod.json")
 }
