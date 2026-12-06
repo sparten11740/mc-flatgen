@@ -1,0 +1,52 @@
+package dev.flatgen.states.rules;
+
+import dev.flatgen.preset.rules.Dimension;
+import dev.flatgen.preset.rules.Preset;
+import dev.flatgen.preset.rules.Stack;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * A preset as a world's superflat settings keep it once the world's data pack holds its stated layers (F34), and the
+ * preset such settings stand for: each dimension with stated layers has their rows as stand-ins and its biome as
+ * Flatgen's copy, and the overworld its features on, the copy keeping the biome's own only with the decorations.
+ */
+public final class StatedPresets {
+    private StatedPresets() {
+    }
+
+    /** The preset as the world keeps it. */
+    public static Preset forTheWorld(Preset preset) {
+        Preset world = preset;
+        for (Dimension dimension : Dimension.values()) {
+            world = world.withStack(dimension, preset.stack(dimension).map(stack -> forTheWorld(dimension, stack)));
+        }
+        return preset.stack(Dimension.OVERWORLD).orElseThrow().hasStates() ? world.withDecorations(true, preset.lakes())
+                : world;
+    }
+
+    /**
+     * The preset settings kept as {@link #forTheWorld} stand for, by what each dimension's copy reads back as: its
+     * stated layers, the biome it copies, and for the overworld the decorations.
+     */
+    public static Preset restored(Preset world, Map<Dimension, BiomeCopy.ReadBack> readBacks) {
+        Preset preset = world;
+        for (Dimension dimension : Dimension.values()) {
+            Optional<BiomeCopy.ReadBack> read = Optional.ofNullable(readBacks.get(dimension));
+            preset = preset.withStack(dimension, world.stack(dimension).map(stack -> restored(stack, read)));
+        }
+        Preset withStacks = preset;
+        return Optional.ofNullable(readBacks.get(Dimension.OVERWORLD))
+                .map(read -> withStacks.withDecorations(read.decorations(), world.lakes())).orElse(withStacks);
+    }
+
+    private static Stack forTheWorld(Dimension dimension, Stack stack) {
+        return stack.hasStates() ? new Stack(StateRows.standIns(stack.layers()), BiomeCopy.id(dimension, stack.biome()))
+                : stack;
+    }
+
+    private static Stack restored(Stack stack, Optional<BiomeCopy.ReadBack> read) {
+        return new Stack(read.map(found -> StateRows.restored(stack.layers(), found.fills())).orElse(stack.layers()),
+                BiomeCopy.copied(stack.biome()).orElse(stack.biome()));
+    }
+}
