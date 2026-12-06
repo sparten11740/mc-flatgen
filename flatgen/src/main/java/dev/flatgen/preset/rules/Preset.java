@@ -1,5 +1,6 @@
 package dev.flatgen.preset.rules;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -125,7 +126,6 @@ public record Preset(String name, String icon, List<Layer> layers, String biome,
 
     /** Whether a layer of any of its stacks has a block state. */
     public boolean hasStates() {
-        return layers.stream().anyMatch(Layer::hasState)
-                || stacks.values().stream().flatMap(stack -> stack.layers().stream()).anyMatch(Layer::hasState);
+        return Arrays.stream(Dimension.values()).map(this::stack).flatMap(Optional::stream).anyMatch(Stack::hasStates);
     }
 }

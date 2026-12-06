@@ -17,4 +17,9 @@ public record Stack(List<Layer> layers, String biome) {
     public int height() {
         return Layer.total(layers);
     }
+
+    /** Whether a layer has a block state. */
+    public boolean hasStates() {
+        return layers.stream().anyMatch(Layer::hasState);
+    }
 }

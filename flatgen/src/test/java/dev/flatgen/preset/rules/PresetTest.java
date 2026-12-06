@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** A preset's own rules: its height, what fits a world, and that nothing changes it from outside. */
+/** A preset's own rules: its height, what fits a world, its states, and that nothing changes it from outside. */
 class PresetTest {
     @Test
     void addsUpItsLayersHeights() {
@@ -66,6 +66,15 @@ class PresetTest {
         assertEquals(1, preset.layers().size());
         assertEquals(Map.of("flatgen:always_day", true), preset.options());
         assertThrows(UnsupportedOperationException.class, () -> preset.layers().add(new Layer("minecraft:dirt", 1)));
+    }
+
+    @Test
+    void hasStatesWhenALayerOfAnyStackHasOne() {
+        Stack stated = new Stack(List.of(new Layer("minecraft:snow", 1, Map.of("layers", "8"))), "minecraft:the_end");
+        assertEquals(false, TestPresets.TALL_FLAT.hasStates());
+        assertEquals(true, TestPresets.TALL_FLAT.withLayers(stated.layers()).hasStates());
+        assertEquals(true, TestPresets.TALL_FLAT.withStack(Dimension.END, Optional.of(stated)).hasStates());
+        assertEquals(true, stated.hasStates());
     }
 
     @Test
