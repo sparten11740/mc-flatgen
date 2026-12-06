@@ -2,6 +2,7 @@ package dev.flatgen.preset.rules;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -10,12 +11,15 @@ import java.util.stream.Collectors;
  * {@code minecraft:bedrock,2*minecraft:dirt,minecraft:grass_block;minecraft:plains}, the layers bottom up, each
  * {@code [height*]block}, then the biome, plains when it is left out. Flatgen writes it exactly as the game does, and
  * reads anything the game reads (ids without a namespace are the game's, a trailing comma is ignored), saying which
- * part is wrong where the game quietly falls back to its default world.
+ * part is wrong where the game quietly falls back to its default world. A layer with a block state (F34) is written
+ * {@code block[name=value,…]}, as the game's commands write one, which only Flatgen reads.
  */
 public final class VanillaCode {
     private static final char PART = ';';
     private static final String LAYER = ",";
     private static final char HEIGHT = '*';
+    private static final char OPEN = '[';
+    private static final char CLOSE = ']';
     /** What an id may be made of, as the game's ids. */
     private static final String ID = "[a-z0-9_.-]+(:[a-z0-9_./-]+)?";
     /** A layer's height as the code writes it: one to four digits. */
@@ -26,7 +30,7 @@ public final class VanillaCode {
 
     /** What is wrong with a part of a code. */
     public enum Kind {
-        /** A layer that is not {@code [height*]block}, or whose height is not at least 1. */
+        /** A layer that is not {@code [height*]block[state]}, or whose height is not at least 1. */
         UNREADABLE_LAYER,
         /** A code with no layers. */
         NO_LAYERS,
@@ -73,15 +77,17 @@ public final class VanillaCode {
      *
      * @param layers    the layers, bottom up
      * @param blocks    where the code names each layer's block, in the same order
+     * @param states    where the code writes each layer's state, brackets included; empty, after the block, for none
      * @param biome     the biome's id
      * @param biomePart where the code names the biome; empty, at the end, when it leaves the biome out
      * @param problems  each part that is wrong; none for a code the game reads as it is
      */
-    public record Reading(List<Layer> layers, List<Part> blocks, String biome, Part biomePart,
+    public record Reading(List<Layer> layers, List<Part> blocks, List<Part> states, String biome, Part biomePart,
             List<Problem> problems) {
         public Reading {
             layers = List.copyOf(layers);
             blocks = List.copyOf(blocks);
+            states = List.copyOf(states);
             problems = List.copyOf(problems);
         }
     }
@@ -100,13 +106,15 @@ public final class VanillaCode {
         String biome = biomePart.text().isEmpty() ? Preset.DEFAULT_BIOME : Ids.withNamespace(biomePart.text());
         List<Layer> layers = new ArrayList<>();
         List<Part> blocks = new ArrayList<>();
+        List<Part> states = new ArrayList<>();
         List<Problem> problems = new ArrayList<>();
         int start = 0;
-        for (String piece : layersPart.split(LAYER)) {
+        for (String piece : pieces(layersPart)) {
             Optional<Layer> layer = readLayer(piece.trim());
             if (layer.isPresent()) {
                 layers.add(layer.get());
                 blocks.add(blockPart(piece, start));
+                states.add(statePart(piece, start));
             } else if (!layersPart.isBlank()) {
                 problems.add(new Problem(Kind.UNREADABLE_LAYER, start, start + piece.length(), piece.trim()));
             }
@@ -115,7 +123,7 @@ public final class VanillaCode {
         if (layers.isEmpty() && problems.isEmpty()) {
             problems.add(new Problem(Kind.NO_LAYERS, 0, layersPart.length(), ""));
         }
-        return new Reading(layers, blocks, biome, biomePart, problems);
+        return new Reading(layers, blocks, states, biome, biomePart, problems);
     }
 
     /** Each block and the biome of a code read that the game lacks, as found by the editor, where the code names it. */
@@ -136,10 +144,44 @@ public final class VanillaCode {
         return trimmed(code, from, next < 0 ? code.length() : next);
     }
 
+    /**
+     * The code's layers part cut at each comma between layers, not those within a state's brackets, with the empty
+     * pieces of trailing commas left out, as the game leaves them out.
+     */
+    private static List<String> pieces(String layersPart) {
+        List<String> pieces = new ArrayList<>();
+        int depth = 0;
+        int from = 0;
+        for (int index = 0; index < layersPart.length(); index++) {
+            char character = layersPart.charAt(index);
+            depth += character == OPEN ? 1 : character == CLOSE ? -1 : 0;
+            if (depth == 0 && layersPart.startsWith(LAYER, index)) {
+                pieces.add(layersPart.substring(from, index));
+                from = index + LAYER.length();
+            }
+        }
+        pieces.add(layersPart.substring(from));
+        while (!pieces.isEmpty() && pieces.get(pieces.size() - 1).isEmpty()) {
+            pieces.remove(pieces.size() - 1);
+        }
+        return pieces;
+    }
+
     /** Where a layer's block is named in its piece of the code, which starts at this character. */
     private static Part blockPart(String piece, int pieceStart) {
         int blockStart = piece.indexOf(HEIGHT) + 1;
-        return trimmed(piece, blockStart, piece.length()).shifted(pieceStart);
+        int open = piece.indexOf(OPEN);
+        return trimmed(piece, blockStart, open < 0 ? piece.length() : open).shifted(pieceStart);
+    }
+
+    /** Where a layer's state is written in its piece of the code, brackets included; empty after the block for none. */
+    private static Part statePart(String piece, int pieceStart) {
+        int open = piece.indexOf(OPEN);
+        if (open < 0) {
+            Part block = blockPart(piece, 0);
+            return new Part(block.end(), block.end(), "").shifted(pieceStart);
+        }
+        return trimmed(piece, open, piece.length()).shifted(pieceStart);
     }
 
     /** The part of a text between two characters, without the spaces around it. */
@@ -149,17 +191,24 @@ public final class VanillaCode {
         return new Part(start, start + part.strip().length(), part.strip());
     }
 
-    /** A layer from its piece of the code, {@code [height*]block}; none when the piece cannot be read. */
+    /** A layer from its piece of the code, {@code [height*]block[state]}; none when the piece cannot be read. */
     private static Optional<Layer> readLayer(String piece) {
         int star = piece.indexOf(HEIGHT);
-        String block = (star < 0 ? piece : piece.substring(star + 1)).trim();
+        String rest = (star < 0 ? piece : piece.substring(star + 1)).trim();
         String depth = star < 0 ? "1" : piece.substring(0, star).trim();
-        boolean readable = block.matches(ID) && depth.matches(DEPTH) && Integer.parseInt(depth) >= 1;
-        return readable ? Optional.of(new Layer(Ids.withNamespace(block), Integer.parseInt(depth))) : Optional.empty();
+        int open = rest.indexOf(OPEN);
+        String block = (open < 0 ? rest : rest.substring(0, open)).trim();
+        Optional<Map<String, String>> state = open < 0 ? Optional.of(Map.of())
+                : rest.indexOf(CLOSE) == rest.length() - 1 ? StateText.read(rest.substring(open + 1, rest.length() - 1))
+                        : Optional.empty();
+        boolean readable = block.matches(ID) && depth.matches(DEPTH) && Integer.parseInt(depth) >= 1
+                && state.isPresent();
+        return readable ? Optional.of(new Layer(Ids.withNamespace(block), Integer.parseInt(depth), state.get()))
+                : Optional.empty();
     }
 
-
     private static String layer(Layer layer) {
-        return (layer.height() != 1 ? layer.height() + "*" : "") + layer.block();
+        return (layer.height() != 1 ? layer.height() + "*" : "") + layer.block()
+                + (layer.hasState() ? OPEN + StateText.write(layer.state()) + CLOSE : "");
     }
 }

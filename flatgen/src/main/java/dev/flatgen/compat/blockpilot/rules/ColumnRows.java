@@ -3,6 +3,7 @@ package dev.flatgen.compat.blockpilot.rules;
 import dev.flatgen.client.gui.rules.Rect;
 import dev.flatgen.editor.rules.EditorState;
 import dev.flatgen.preset.rules.Layer;
+import dev.flatgen.preset.rules.StateText;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,8 +34,7 @@ public final class ColumnRows {
         int topY = bottomY + layer.height() - 1;
         Map<String, Object> fields = new LinkedHashMap<>();
         fields.put("block", layer.block());
-        fields.put("state", String.join(",", layer.state().entrySet().stream()
-                .map(property -> property.getKey() + "=" + property.getValue()).toList()));
+        fields.put("state", StateText.write(layer.state()));
         fields.put("height", layer.height());
         fields.put("from_y", bottomY);
         fields.put("to_y", topY);

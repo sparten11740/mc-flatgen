@@ -59,6 +59,34 @@ class VanillaCodeTest {
     }
 
     @Test
+    void writesAStatedLayerAsTheGamesCommandsWriteABlockState() {
+        Preset stated = TestPresets.TALL_FLAT.withLayers(List.of(new Layer("minecraft:bedrock", 1),
+                new Layer("minecraft:oak_stairs", 2, Map.of("half", "top", "facing", "east"))));
+        assertEquals("minecraft:bedrock,2*minecraft:oak_stairs[facing=east,half=top];minecraft:plains",
+                VanillaCode.write(stated));
+    }
+
+    @Test
+    void readsAStatedLayerWithTheCommasInItsBrackets() {
+        VanillaCode.Reading reading = VanillaCode.read("bedrock,2*oak_stairs[facing=east,half=top],stone;plains");
+        assertEquals(List.of(new Layer("minecraft:bedrock", 1),
+                new Layer("minecraft:oak_stairs", 2, Map.of("facing", "east", "half", "top")),
+                new Layer("minecraft:stone", 1)), reading.layers());
+        assertEquals(new VanillaCode.Part(10, 20, "oak_stairs"), reading.blocks().get(1));
+        assertEquals(new VanillaCode.Part(20, 42, "[facing=east,half=top]"), reading.states().get(1));
+        assertEquals(new VanillaCode.Part(48, 48, ""), reading.states().get(2));
+        assertEquals(List.of(), reading.problems());
+    }
+
+    @Test
+    void saysAStateItCannotReadIsUnreadable() {
+        assertEquals(List.of(new VanillaCode.Problem(VanillaCode.Kind.UNREADABLE_LAYER, 6, 25, "oak_stairs[facing]")),
+                VanillaCode.read("stone,oak_stairs[facing] ,dirt").problems().subList(0, 1));
+        assertEquals(VanillaCode.Kind.UNREADABLE_LAYER,
+                VanillaCode.read("stone,oak_stairs[facing=east").problems().get(0).kind());
+    }
+
+    @Test
     void saysAnEmptyLayerBeforeOthersIsUnreadable() {
         assertEquals(List.of(new VanillaCode.Problem(VanillaCode.Kind.UNREADABLE_LAYER, 0, 0, "")),
                 VanillaCode.read(",minecraft:stone").problems());
