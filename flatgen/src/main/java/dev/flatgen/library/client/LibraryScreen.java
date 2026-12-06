@@ -88,11 +88,13 @@ public final class LibraryScreen extends FlatgenScreen {
     private static final Icon DEFAULT = Icon.item("minecraft:red_bed");
     /** A book, which stands for the built-in presets in the setting of which of them show. */
     private static final Icon BUILT_IN = Icon.item("minecraft:book");
-    /** A preset of the player's own, written in: with a plus, saved as a new one; with a circular arrow, over one. */
-    private static final Icon BOOK_TO_WRITE = Icon.item("minecraft:writable_book");
+    /** The pictures of saving the preset as a new one, of the Default switch and of using the preset picked. */
+    private static final Icon SAVE_NEW = Icon.line("save");
+    private static final Icon DEFAULT_SWITCH = Icon.line("bed");
+    private static final Icon USE = Icon.line("check");
     /** Saving over a preset and deleting one, which cannot be undone, on their buttons and their questions. */
-    private static final Icon SAVE_OVER = Icon.badged(BOOK_TO_WRITE, "badge_swap");
-    private static final Icon DELETE = Icon.line("trash");
+    private static final String SAVE_OVER = "save_over";
+    private static final String DELETE = "trash";
     /** The built-ins setting's states, in its order: all shown, the game's hidden, all hidden. */
     private static final List<Icon> BUILT_INS = List.of(BUILT_IN, Icon.struck(Icon.item("minecraft:grass_block")),
             Icon.struck(BUILT_IN));
@@ -170,7 +172,7 @@ public final class LibraryScreen extends FlatgenScreen {
                 PictureButton.SIZE);
         moreButton = more;
         Component saveLabel = Component.translatable("flatgen.library.save_new");
-        int saveWidth = TextButton.width(Icon.badged(BOOK_TO_WRITE, "badge_plus"), textWidth(saveLabel));
+        int saveWidth = TextButton.width(SAVE_NEW, textWidth(saveLabel));
         Rect save = new Rect(more.x() - GAP - saveWidth, top, saveWidth, PictureButton.SIZE);
         int searchWidth = Math.min(TextField.searchWidth(SEARCH_WIDTH), save.x() - 2 * GAP - searchX);
         return List.of(back,
@@ -178,7 +180,7 @@ public final class LibraryScreen extends FlatgenScreen {
                         Look.TEXT),
                 TextField.search(new Rect(searchX, top, searchWidth, PictureButton.SIZE),
                         Component.translatable("flatgen.library.search"), query, this::search),
-                new TextButton(Icon.badged(BOOK_TO_WRITE, "badge_plus"), () -> saveLabel, save, this::saveNew,
+                new TextButton(SAVE_NEW, () -> saveLabel, save, this::saveNew,
                         () -> true, () -> List.of(Component.translatable("flatgen.library.save_new_tip"))),
                 new PictureButton(Icon.line("more"), more, this::openMenu,
                         () -> List.of(Component.translatable("flatgen.library.more"))));
@@ -205,20 +207,20 @@ public final class LibraryScreen extends FlatgenScreen {
     /** What can be done with the card picked, in this much room, Use last. */
     private List<Widget> actions(PageFrame frame, int room) {
         List<Action> actions = List.of(
-                new Action(Icon.line("copy"), "flatgen.library.duplicate",
+                new Action("copy", "flatgen.library.duplicate",
                         "flatgen.library.duplicate_tip", this::duplicate, () -> pickedPreset().isPresent()),
-                new Action(Icon.toClipboard(this::drawPickedIcon), "flatgen.library.share", "flatgen.library.share_tip",
-                        this::share, () -> pickedPreset().isPresent()),
+                new Action("share", "flatgen.library.share", "flatgen.library.share_tip", this::share,
+                        () -> pickedPreset().isPresent()),
                 new Action(SAVE_OVER, "flatgen.library.overwrite", "flatgen.library.overwrite_tip", this::overwrite,
                         this::pickedIsPlayers),
                 new Action(DELETE, "flatgen.library.delete", "flatgen.library.delete_tip", this::delete,
                         this::pickedIsPlayers));
         Component defaultLabel = Component.translatable("flatgen.library.default");
         Component useLabel = Component.translatable("flatgen.library.apply");
-        int toggleWidth = Toggle.width(DEFAULT, textWidth(defaultLabel));
-        int useWidth = actionWidth(Icon.line("check"), useLabel);
-        int[] widths = actions.stream().mapToInt(action -> TextButton.width(action.icon(), textWidth(action.label())))
-                .toArray();
+        int toggleWidth = Toggle.width(DEFAULT_SWITCH, textWidth(defaultLabel));
+        int useWidth = actionWidth(USE, useLabel);
+        int[] widths = actions.stream()
+                .mapToInt(action -> TextButton.width(action.picture(), textWidth(action.label()))).toArray();
         if (IntStream.of(widths).sum() + toggleWidth + useWidth + (actions.size() + 1) * GAP > room) {
             Arrays.fill(widths, PictureButton.SIZE);
         }
@@ -228,27 +230,32 @@ public final class LibraryScreen extends FlatgenScreen {
         for (int index = 0; index < actions.size(); index++) {
             widgets.add(actions.get(index).button(places.get(index)));
         }
-        widgets.add(new Toggle(DEFAULT, defaultLabel, places.get(actions.size()),
+        widgets.add(new Toggle(DEFAULT_SWITCH, defaultLabel, places.get(actions.size()),
                 () -> picked.isPresent() && picked.equals(choices.defaultFile()),
                 () -> choose(choices.toggleDefault(picked.get())), () -> pickedPreset().isPresent(),
                 () -> List.of(Component.translatable("flatgen.library.default_tip"))));
-        widgets.add(new TextButton(Icon.line("check"), () -> useLabel, places.get(actions.size() + 1), this::apply,
+        widgets.add(new TextButton(USE, () -> useLabel, places.get(actions.size() + 1), this::apply,
                 () -> pickedPreset().isPresent(), () -> List.of(Component.translatable("flatgen.library.apply_tip")))
                 .kind(Look.ButtonKind.PRIMARY));
         return widgets;
     }
 
     /**
-     * One of the footer's buttons for the card picked: its picture, the translation keys of its name and of what it
-     * does, which its tooltip says, what it does and whether it can now.
+     * One of the footer's buttons for the card picked: the name of its line icon, as every command's button shows one
+     * (F35), the translation keys of its name and of what it does, which its tooltip says, what it does and whether it
+     * can now.
      */
-    private record Action(Icon icon, String key, String tipKey, Runnable run, BooleanSupplier usable) {
+    private record Action(String icon, String key, String tipKey, Runnable run, BooleanSupplier usable) {
         Component label() {
             return Component.translatable(key);
         }
 
+        Icon picture() {
+            return Icon.line(icon);
+        }
+
         TextButton button(Rect place) {
-            return new TextButton(icon, this::label, place, run, usable,
+            return new TextButton(picture(), this::label, place, run, usable,
                     () -> List.of(label(), Component.translatable(tipKey)));
         }
     }
@@ -311,11 +318,6 @@ public final class LibraryScreen extends FlatgenScreen {
     /** Draws the built-ins setting's picture as it is now. */
     private void drawBuiltIns(Canvas canvas, int x, int y) {
         BUILT_INS.get(choices.builtIns().ordinal()).draw(canvas, x, y);
-    }
-
-    /** Draws the picked preset's picture; nothing before one is picked. */
-    private void drawPickedIcon(Canvas canvas, int x, int y) {
-        pickedPreset().ifPresent(preset -> canvas.itemIcon(preset.icon(), x, y));
     }
 
     /** Draws the picked preset's layers in the footer; nothing before one is picked. */
@@ -404,7 +406,7 @@ public final class LibraryScreen extends FlatgenScreen {
     private void overwrite() {
         String file = picked.get();
         String shownName = entry(file).map(PresetLibrary.Entry::name).orElse(file);
-        ask(SAVE_OVER, "flatgen.library.overwrite_question", shownName, () -> overwritten(file, shownName));
+        ask(Icon.line(SAVE_OVER), "flatgen.library.overwrite_question", shownName, () -> overwritten(file, shownName));
     }
 
     /**
@@ -420,8 +422,8 @@ public final class LibraryScreen extends FlatgenScreen {
 
     private void delete() {
         String file = picked.get();
-        ask(DELETE, "flatgen.library.delete_question", entry(file).map(PresetLibrary.Entry::name).orElse(file),
-                () -> deleted(file));
+        ask(Icon.line(DELETE), "flatgen.library.delete_question",
+                entry(file).map(PresetLibrary.Entry::name).orElse(file), () -> deleted(file));
     }
 
     /** Uses the preset picked in the editor, asking first about parts the game lacks; it counts as used lately. */
