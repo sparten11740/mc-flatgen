@@ -20,6 +20,7 @@ import dev.flatgen.mc.BlockStates;
 import dev.flatgen.mc.Names;
 import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.states.rules.BlockProperties;
+import dev.flatgen.states.rules.Compass;
 import dev.flatgen.states.rules.Offered;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -78,22 +79,32 @@ final class StateDialog {
         editor.open(new DialogScreen(title, editor.screen(), WIDTH, new Content(editor, index)));
     }
 
-    /** What the chip says: the parts of {@link Offered#chip}, an arrow before a way faced and a drop before water. */
+    /** What the chip says: the parts of {@link Offered#chip}, a needle before a direction, a drop before water. */
     private static List<StateChip.Part> parts(EditorContext editor, int index) {
         if (index >= editor.shown().layers().size()) {
             return List.of();
         }
         Layer layer = layer(editor, index);
         return Offered.chip(properties(layer.block()), layer.state(), editor.advanced()).stream()
-                .map(shown -> new StateChip.Part(icon(shown), text(shown.words()))).toList();
+                .map(StateDialog::part).toList();
+    }
+
+    /** A part of the chip: a direction as a compass needle and its letters, else the value's picture and words. */
+    private static StateChip.Part part(Offered.Shown shown) {
+        Optional<Integer> point = Compass.point(shown.row().name(), shown.value());
+        if (point.isPresent()) {
+            return new StateChip.Part(Optional.of("compass_" + point.get()),
+                    Component.translatable(Compass.letters(point.get())),
+                    Component.translatable(Compass.name(point.get())));
+        }
+        Component words = text(shown.words());
+        return new StateChip.Part(icon(shown), words, words);
     }
 
     private static Optional<String> icon(Offered.Shown shown) {
         return switch (shown.row().name() + "=" + shown.value()) {
-            case "facing=north" -> Optional.of("arrow_up");
-            case "facing=east" -> Optional.of("arrow_right");
-            case "facing=south" -> Optional.of("arrow_down");
-            case "facing=west" -> Optional.of("arrow_left");
+            case "facing=up" -> Optional.of("arrow_up");
+            case "facing=down" -> Optional.of("arrow_down");
             case "waterlogged=true" -> Optional.of("drop");
             default -> Optional.empty();
         };

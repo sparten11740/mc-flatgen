@@ -118,6 +118,18 @@ ICONS = {
     "info": ("#7fa6e8", {"circles": [(12, 12, 9)], "lines": [[(12, 11), (12, 16.5)]], "dots": [(12, 7.5)]}),
     "drop": ("#5f9bff", {"lines": [[(12, 3.5), (16.2, 11), ("arc", 12, 14.5, 5.5, -40, 220), (12, 3.5)]]}),
 }
+
+
+def compass(point):
+    """A compass needle pointing to a sixteenth of the circle, north first, clockwise: its north half filled."""
+    angle = math.radians(point * 22.5)
+    dx, dy = math.sin(angle), -math.cos(angle)
+    tip, tail = (12 + 8 * dx, 12 + 8 * dy), (12 - 7 * dx, 12 - 7 * dy)
+    left, right = (12 + 3 * dy, 12 - 3 * dx), (12 - 3 * dy, 12 + 3 * dx)
+    return {"circles": [(12, 12, 10.5)], "fills": [[tip, left, right]], "lines": [[left, tail, right]]}
+
+
+ICONS.update({f"compass_{point}": (INK, compass(point)) for point in range(16)})
 # Icons that are another drawn mirrored, left to right.
 MIRRORED = {"redo": "undo", "arrow_right": "arrow_left"}
 # How much coarser than the panels an icon's texture is: its 24 unit square is drawn about 8 GUI pixels wide.
@@ -173,6 +185,15 @@ def coverage(px, py, units_per_pixel, inside):
     return hits / SAMPLES ** 2
 
 
+def in_polygon(x, y, corners):
+    """Whether a point is inside a polygon, by the corners it is drawn through."""
+    inside = False
+    for (ax, ay), (bx, by) in zip(corners, corners[1:] + corners[:1]):
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            inside = not inside
+    return inside
+
+
 def icon_ink(shapes, mirrored):
     """Whether a point of an icon's 24 unit square is in its ink."""
     segments = []
@@ -185,6 +206,7 @@ def icon_ink(shapes, mirrored):
         return (any(segment_distance(x, y, a[0], a[1], b[0], b[1]) <= STROKE / 2 for a, b in segments)
                 or any(abs(math.hypot(x - cx, y - cy) - r) <= STROKE / 2 for cx, cy, r in shapes.get("circles", []))
                 or any(math.hypot(x - cx, y - cy) <= DOT for cx, cy in shapes.get("dots", []))
+                or any(in_polygon(x, y, corners) for corners in shapes.get("fills", []))
                 or any(abs(rounded_distance(x, y, *rect)) <= STROKE / 2 for rect in shapes.get("rects", [])))
     return inside
 

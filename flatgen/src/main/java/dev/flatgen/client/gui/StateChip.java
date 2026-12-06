@@ -30,10 +30,11 @@ public final class StateChip implements Control {
     /**
      * One thing the chip says: a small picture, if it has one, and words.
      *
-     * @param icon  the name of the line icon before the words, if any
-     * @param words the words
+     * @param icon   the name of the line icon before the words, if any
+     * @param words  the words
+     * @param spoken what the narrator says for it, as words where the chip shows letters
      */
-    public record Part(Optional<String> icon, Component words) {
+    public record Part(Optional<String> icon, Component words, Component spoken) {
     }
 
     /**
@@ -113,7 +114,7 @@ public final class StateChip implements Control {
 
     /** The words the chip says, one string. */
     private String said() {
-        return String.join(", ", parts.get().stream().map(part -> part.words().getString()).toList());
+        return String.join(", ", parts.get().stream().map(part -> part.spoken().getString()).toList());
     }
 
     @Override
