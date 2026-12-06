@@ -17,6 +17,8 @@ import net.minecraft.network.chat.Component;
 public abstract class PanelScreen extends FlatgenScreen {
     /** The room the content leaves at its right for the bar of a panel that scrolls, in GUI pixels. */
     private static final int SCROLL_BAR_ROOM = 4;
+    /** The most of the screen's height a panel in its middle takes. */
+    private static final float MOST_HEIGHT = 0.95F;
 
     private final Screen parent;
     /** The panel as last laid out, outside which a click closes it. */
@@ -65,11 +67,24 @@ public abstract class PanelScreen extends FlatgenScreen {
         return widgets;
     }
 
-    /** A click outside the panel closes it. */
+    /** Whether a click outside the panel closes it; a question, which only its answers close, says not. */
+    protected boolean closesOnClickOutside() {
+        return true;
+    }
+
+    /** A panel in the middle of a screen this big, as tall as {@code wanted} up to nearly the screen's height. */
+    protected static Rect centered(int width, int height, int panelWidth, int wanted) {
+        int panelHeight = Math.min(wanted, Math.round(height * MOST_HEIGHT));
+        return new Rect((width - panelWidth) / 2, (height - panelHeight) / 2, panelWidth, panelHeight);
+    }
+
+    /** A click outside the panel closes it, where the panel lets it. */
     @Override
     protected boolean click(double x, double y, int button) {
         if (!panel.contains(x, y)) {
-            onClose();
+            if (closesOnClickOutside()) {
+                onClose();
+            }
             return true;
         }
         return super.click(x, y, button);

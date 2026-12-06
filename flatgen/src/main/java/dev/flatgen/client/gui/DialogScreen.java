@@ -12,8 +12,6 @@ import net.minecraft.network.chat.Component;
 public final class DialogScreen extends PanelScreen {
     /** The space inside the sheet's edges, in GUI pixels. */
     private static final int PADDING = 8;
-    /** The most of the screen's height the sheet takes. */
-    private static final float MOST_HEIGHT = 0.95F;
 
     private final int width;
     private final Content content;
@@ -65,10 +63,8 @@ public final class DialogScreen extends PanelScreen {
                 top + height);
     }
 
-    /** In the middle of the screen, as tall as its content up to {@link #MOST_HEIGHT} of the screen. */
     @Override
     protected Rect place(int screenWidth, int screenHeight, int panelWidth, int wanted) {
-        int panelHeight = Math.min(wanted, Math.round(screenHeight * MOST_HEIGHT));
-        return new Rect((screenWidth - panelWidth) / 2, (screenHeight - panelHeight) / 2, panelWidth, panelHeight);
+        return centered(screenWidth, screenHeight, panelWidth, wanted);
     }
 }

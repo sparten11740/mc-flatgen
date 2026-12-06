@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
  * with the picture of what Yes does, the title, the words, and No and Yes. Yes does it and goes back, unless doing it
  * showed another screen; No and Escape go back without.
  */
-public final class QuestionScreen extends FlatgenScreen {
+public final class QuestionScreen extends PanelScreen {
     /** How wide the dialog is at most, in GUI pixels. */
     private static final int DIALOG_WIDTH = 320;
     /** Space inside the dialog's edges, and between its parts, in GUI pixels. */
@@ -23,7 +23,6 @@ public final class QuestionScreen extends FlatgenScreen {
     /** The height of No and Yes, in GUI pixels. */
     private static final int BUTTON_HEIGHT = 19;
 
-    private final Screen parent;
     private final Icon picture;
     private final List<Component> words;
     private final Runnable yes;
@@ -53,8 +52,7 @@ public final class QuestionScreen extends FlatgenScreen {
     /** Asks so, its two answers pictured and named for what they do rather than Yes and No. */
     public QuestionScreen(Screen parent, Icon picture, Component title, List<Component> words, Runnable yes,
             Answer yesAnswer, Answer noAnswer) {
-        super(title);
-        this.parent = parent;
+        super(title, parent);
         this.picture = picture;
         this.words = List.copyOf(words);
         this.yes = yes;
@@ -62,44 +60,59 @@ public final class QuestionScreen extends FlatgenScreen {
         this.noAnswer = noAnswer;
     }
 
-    /** The dialog in the middle of the screen, as tall as its words need. */
     @Override
-    protected List<Widget> layOut(int width, int height) {
-        int dialogWidth = Math.min(DIALOG_WIDTH, width - 2 * PADDING);
-        List<Component> lines = wrapped(dialogWidth - 2 * PADDING);
-        int wordsHeight = TextLines.height(lines.size(), TextStyle.BODY.lineHeight());
-        int dialogHeight = 2 * PADDING + Icon.SIZE + TextStyle.TITLE.lineHeight() + wordsHeight + BUTTON_HEIGHT
-                + 3 * GAP;
-        Rect dialog = new Rect((width - dialogWidth) / 2, (height - dialogHeight) / 2, dialogWidth, dialogHeight);
-        int titleTop = dialog.y() + PADDING + Icon.SIZE + GAP;
+    protected int panelWidth() {
+        return DIALOG_WIDTH;
+    }
+
+    @Override
+    protected int padding() {
+        return PADDING;
+    }
+
+    @Override
+    protected String surface() {
+        return Look.SHEET;
+    }
+
+    /** Its picture, title, words and answers, the words wrapped to this width. */
+    @Override
+    protected int contentHeight(int width) {
+        return Icon.SIZE + TextStyle.TITLE.lineHeight() + wordsHeight(width) + BUTTON_HEIGHT + 3 * GAP;
+    }
+
+    /** The picture of what Yes does, the title, the words, then No and Yes at the right. */
+    @Override
+    protected ScrollGroup.Laid content(int left, int top, int width) {
+        List<Component> lines = wrapped(width);
+        int titleTop = top + Icon.SIZE + GAP;
         int wordsTop = titleTop + TextStyle.TITLE.lineHeight() + GAP;
-        int buttonsY = wordsTop + wordsHeight + GAP;
+        int buttonsY = wordsTop + wordsHeight(width) + GAP;
         int yesWidth = actionWidth(yesAnswer.icon(), yesAnswer.label());
         int noWidth = actionWidth(noAnswer.icon(), noAnswer.label());
-        int yesX = dialog.right() - PADDING - yesWidth;
+        int yesX = left + width - yesWidth;
         Widget answerYes = new TextButton(yesAnswer.icon(), yesAnswer.label(), new Rect(yesX, buttonsY,
                 yesWidth, BUTTON_HEIGHT), this::answerYes).kind(Look.ButtonKind.DANGER);
         no = new TextButton(noAnswer.icon(), noAnswer.label(), new Rect(yesX - GAP - noWidth, buttonsY,
                 noWidth, BUTTON_HEIGHT), this::onClose);
-        return List.of(new Surface(Look.SHEET, dialog),
-                new Label(picture, Component.empty(), new Rect(dialog.x() + PADDING, dialog.y() + PADDING, Icon.SIZE,
-                        Icon.SIZE)),
-                new Caption(this::getTitle, new Rect(dialog.x() + PADDING, titleTop, dialog.width() - 2 * PADDING,
-                        TextStyle.TITLE.lineHeight()), TextStyle.TITLE, Look.TEXT),
-                new TextLines(new Rect(dialog.x() + PADDING, wordsTop, dialog.width() - 2 * PADDING, wordsHeight),
-                        () -> lines),
-                new WidgetGroup(List.of(no, answerYes)));
+        return new ScrollGroup.Laid(List.of(
+                new Label(picture, Component.empty(), new Rect(left, top, Icon.SIZE, Icon.SIZE)),
+                new Caption(this::getTitle, new Rect(left, titleTop, width, TextStyle.TITLE.lineHeight()),
+                        TextStyle.TITLE, Look.TEXT),
+                new TextLines(new Rect(left, wordsTop, width, wordsHeight(width)), () -> lines),
+                new WidgetGroup(List.of(no, answerYes))), buttonsY + BUTTON_HEIGHT);
     }
 
-    /** Nothing: the title is in the dialog. */
+    /** In the middle of the screen, as every dialog. */
     @Override
-    protected void drawBehind(Canvas canvas) {
+    protected Rect place(int screenWidth, int screenHeight, int panelWidth, int wanted) {
+        return centered(screenWidth, screenHeight, panelWidth, wanted);
     }
 
-    /** The screen the question asks about, dimmed behind the dialog. */
+    /** Only its answers close it, so a stray click does not answer for the player. */
     @Override
-    protected Optional<Screen> behind() {
-        return Optional.of(parent);
+    protected boolean closesOnClickOutside() {
+        return false;
     }
 
     /** The title and the question's words, as the narrator says them when the question opens. */
@@ -115,14 +128,13 @@ public final class QuestionScreen extends FlatgenScreen {
         return Optional.ofNullable(no);
     }
 
+    private int wordsHeight(int width) {
+        return TextLines.height(wrapped(width).size(), TextStyle.BODY.lineHeight());
+    }
+
     /** The question's words in lines no wider than this. */
     private List<Component> wrapped(int lineWidth) {
         return words.stream().flatMap(line -> wrapped(line, lineWidth).stream()).toList();
-    }
-
-    @Override
-    public void onClose() {
-        Screens.show(parent);
     }
 
     /** Does what was asked, then goes back, unless doing it already showed another screen. */
