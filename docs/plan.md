@@ -55,7 +55,8 @@ Default, Amplified or other noise world types.
 Everything is under `dev.flatgen`. Each feature has its own package (`config`, `editor`, `preset`, `layers`, `blocks`,
 `biomes`, `facts`, `structures`, `options`, `library`, `templates`, `exports`, `dimensions`, `states`), and logic
 several features share has one of its own (`search` for the pickers' search, `json` for reading Flatgen's files, `packs`
-for the files of the data packs it writes), split the same way in each:
+for the files of the data packs it writes, `pictures` for the pictures its rules name and how a block's model faces lie
+in a picture of the block), split the same way in each:
 
 | Part | Holds | May depend on |
 |---|---|---|
@@ -114,16 +115,19 @@ Shared widgets used by several features live once in `client/gui/`: `PickerScree
 biome pickers, both `ShelvedPickerScreen`s with shelves of kinds down their side; the grid also the preset library),
 `Toggle` (world options, structures, templates), `PictureButton`, `PictureTab` (the editor's dimensions), `Badge`
 (facts), `Slider` (templates), `Stepper` (a number's step down and up in one box, as a layer's thickness and the
-templates' settings), `GhostRow` (a row not there yet, as the cards' New layer), `MenuScreen` and its `MenuItem` (a menu
-opened from a button, as the library's), `ChoiceCard` (one of a few choices with a picture and a line on it, as the
-templates), `QuestionScreen` (asking before what cannot be undone), `Icon` with Flatgen's own pictures
-(`tools/sprites.py`) and the look's line drawings, `Label`, `Caption`, `Chip`, `Surface`, `TextField`, `TextLines`;
-`Control` is what the keyboard's focus moves to, `Keys` the keys controls answer alike. Flatgen's screens count in GUI
-pixels of their own (`rules/LayoutScale`) and draw in one look: the colours and sprites of `Look`, the fonts of
-`TextStyle`, all written by `tools/modern_look.py` (docs/design/simple-editor.md). The sprites are the game's GUI
-sprites; 1.20.1, which has none, and 1.21.1 draw them through `GuiSprites` in their trees, cut in nine and stretched, as
-1.21.1's own drawing tiles their edges and middles one draw call each, thousands a frame for a sheet, until 1.21.11
-batches them and stretches the middle (`stretch_inner`); and its fonts are rewritten by the build (3.2).
+templates' settings), `GhostRow` (a row not there yet, as the cards' New layer), `AnchoredScreen`, the panel opened from
+a control, and on it `MenuScreen` with its `MenuItem` (a menu, as the library's) and `PopoverScreen` (a popover, as a
+layer's state, with its `PictureChoice`s), `StateChip` (how a thing stands, opening what changes it, as a layer's
+state), `Notice` (a short notice that says more in its tooltip), `ChoiceCard` (one of a few choices with a picture and a
+line on it, as the templates), `QuestionScreen` (asking before what cannot be undone), `Icon` with Flatgen's own
+pictures (`tools/sprites.py`) and the look's line drawings, `Label`, `Caption`, `Chip`, `Surface`, `TextField`,
+`TextLines`; every button lays its picture and words out through `rules/ButtonLayout`; `Control` is what the keyboard's
+focus moves to, `Keys` the keys controls answer alike. Flatgen's screens count in GUI pixels of their own
+(`rules/LayoutScale`) and draw in one look: the colours and sprites of `Look`, the fonts of `TextStyle`, all written by
+`tools/modern_look.py` (docs/design/simple-editor.md). The sprites are the game's GUI sprites; 1.20.1, which has none,
+and 1.21.1 draw them through `GuiSprites` in their trees, cut in nine and stretched, as 1.21.1's own drawing tiles their
+edges and middles one draw call each, thousands a frame for a sheet, until 1.21.11 batches them and stretches the middle
+(`stretch_inner`); and its fonts are rewritten by the build (3.2).
 
 ### 3.4 Extension points
 
