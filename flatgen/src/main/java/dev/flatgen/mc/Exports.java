@@ -3,45 +3,25 @@ package dev.flatgen.mc;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.flatgen.json.rules.JsonFields;
-import dev.flatgen.packs.rules.PackFiles;
 import dev.flatgen.preset.rules.Dimension;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.SharedConstants;
-import net.minecraft.WorldVersion;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.packs.PackType;
-//? if >=1.21.11 {
-/*import net.minecraft.server.packs.metadata.pack.PackFormat;
-*///?}
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 
 /**
- * What exports (F21) write in this version's own formats: superflat settings as a server's generator settings, a world
- * preset of them, and the pack formats a datapack of this version says it is.
+ * What exports (F21) write in this version's own formats: superflat settings as a server's generator settings, and a
+ * world preset of them.
  */
 public final class Exports {
     private static final Gson COMPACT = new GsonBuilder().disableHtmlEscaping().create();
 
     private Exports() {
-    }
-
-    /** This version's resource and data pack formats, as the game itself gives them. */
-    public static PackFiles.Formats packFormats() {
-        WorldVersion version = SharedConstants.getCurrentVersion();
-        //? if >=1.21.11 {
-        /*PackFormat data = version.packVersion(PackType.SERVER_DATA);
-        return new PackFiles.Formats(version.packVersion(PackType.CLIENT_RESOURCES).major(), data.major(),
-                data.minor());
-        *///?} else {
-        return new PackFiles.Formats(version.getPackVersion(PackType.CLIENT_RESOURCES),
-                version.getPackVersion(PackType.SERVER_DATA), 0);
-        //?}
     }
 
     /** Superflat settings as one line of JSON, as a server's {@code generator-settings} reads them. */

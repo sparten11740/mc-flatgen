@@ -3,6 +3,7 @@ package dev.flatgen.exports;
 import dev.flatgen.config.ConfigFiles;
 import dev.flatgen.exports.rules.DatapackFiles;
 import dev.flatgen.exports.rules.ServerProperties;
+import dev.flatgen.mc.DataPacks;
 import dev.flatgen.mc.Exports;
 import dev.flatgen.mc.FlatSettings;
 import dev.flatgen.options.PresetAtDone;
@@ -56,7 +57,7 @@ public final class PresetExports {
             List<WorldOption> installed) {
         String worldPreset = Exports.worldPreset(PresetAtDone.settings(preset, registries, installed),
                 FlatSettings.otherDimensions(preset, registries), registries);
-        Map<String, String> files = DatapackFiles.of(new DatapackFiles.Pack(Exports.packFormats(), id, preset.name(),
+        Map<String, String> files = DatapackFiles.of(new DatapackFiles.Pack(DataPacks.packFormats(), id, preset.name(),
                 worldPreset));
         Path zip = folder().resolve(id + ZIP);
         return ConfigFiles.write(zip, zipped(files)) ? Optional.of(zip) : Optional.empty();
