@@ -58,6 +58,8 @@ final class LayerCards {
     private static final int FIELD = 30;
     /** Space between a card's controls, in GUI pixels. */
     private static final int SPACING = 4;
+    /** The least room a card leaves its block's name beside the state's chip, in GUI pixels. */
+    private static final int SHORTEST_NAME = 40;
     /** The count's pill on the block's tile: its height and the space at each side of the number, in GUI pixels. */
     private static final int COUNT_HEIGHT = 10;
     private static final int COUNT_PADDING = 3;
@@ -119,6 +121,7 @@ final class LayerCards {
      * lifted while one is dragged.
      */
     private static ScrollGroup.Laid layOut(EditorContext editor, Rect area, int top, Drag drag) {
+        StatePopover.forgetChips();
         ListSlots slots = slots(editor, new Rect(area.x(), top, area.width(), 0));
         List<Widget> widgets = new ArrayList<>();
         for (int place = 0; place < slots.count(); place++) {
@@ -142,7 +145,8 @@ final class LayerCards {
 
     /**
      * One layer's card: its background, which selects it and drags it where no control is, and its controls, in the
-     * order they stand from the left, which the keyboard follows: the block, the thickness, Copy in Advanced, Remove.
+     * order they stand from the left, which the keyboard follows: the block, its state's chip where its block has one
+     * (F34), the thickness, Copy in Advanced, Remove.
      */
     private static List<Widget> card(EditorContext editor, int index, Rect card, ListSlots slots, Drag drag) {
         int middle = card.y() + (card.height() - BUTTON) / 2;
@@ -152,17 +156,23 @@ final class LayerCards {
         int stepperRight = copy.orElse(remove).x() - SPACING;
         int stepperLeft = stepperRight - 2 * BUTTON - (editor.advanced() ? FIELD : 0);
         Rect tile = tile(card);
+        int chipWidth = StatePopover.chipWidth(editor, index,
+                stepperLeft - SPACING - (tile.right() + 2 * SPACING + SHORTEST_NAME + SPACING));
+        Optional<Rect> chip = chipWidth == 0 ? Optional.empty()
+                : Optional.of(new Rect(stepperLeft - SPACING - chipWidth, middle, chipWidth, BUTTON));
         List<Widget> widgets = new ArrayList<>();
         widgets.add(new PictureButton(blockPicture(editor, index), tile, () -> pick(editor, index),
                 () -> Stream.of(Names.block(block(editor, index)), BlockChoice.hints(editor, index),
                         Component.translatable("flatgen.editor.pick_block"))
                         .filter(line -> !line.getString().isEmpty()).toList()).onFocus(() -> editor.select(index)));
+        chip.ifPresent(place -> widgets.add(StatePopover.chip(editor, index, place)));
         widgets.addAll(thickness(editor, index, stepperLeft, middle));
         copy.ifPresent(place -> widgets.add(copyButton(editor, index, place)));
         widgets.add(button(editor, index, Icon.line("trash"), "flatgen.editor.remove", remove, new LayerEdits.Remove(),
                 () -> true, List::of));
         int nameX = tile.right() + 2 * SPACING;
-        widgets.addAll(words(editor, index, new Rect(nameX, card.y(), stepperLeft - SPACING - nameX, card.height())));
+        int wordsRight = chip.map(Rect::x).orElse(stepperLeft) - SPACING;
+        widgets.addAll(words(editor, index, new Rect(nameX, card.y(), wordsRight - nameX, card.height())));
         List<Rect> controls = widgets.stream().flatMap(widget -> widget.focusArea().stream()).toList();
         widgets.add(0, new Background(editor, index, card, controls, slots, drag));
         return widgets;

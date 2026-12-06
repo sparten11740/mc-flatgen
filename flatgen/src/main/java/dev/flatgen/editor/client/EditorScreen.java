@@ -309,7 +309,8 @@ public final class EditorScreen extends FlatgenScreen {
     /** What decides the widgets now. */
     private Layout layoutKey() {
         EditorState current = history.current();
-        return new Layout(current.edited(), current.stack().isPresent(), current.layers().size(), shownPanels());
+        return new Layout(current.edited(), current.stack().isPresent(),
+                current.layers().stream().map(layer -> layer.block() + layer.state()).toList(), shownPanels());
     }
 
     /**
@@ -347,9 +348,10 @@ public final class EditorScreen extends FlatgenScreen {
 
     /**
      * What decides the editor's widgets: the edited dimension, whose panels name it, whether it has a stack, which
-     * decides the column, how many layers it has, each a card, and the panels that show.
+     * decides the column, its layers' blocks and states, each a card whose state chip fits them (F34), and the panels
+     * that show.
      */
-    private record Layout(Dimension edited, boolean stack, int layers, List<EditorPanel> panels) {
+    private record Layout(Dimension edited, boolean stack, List<String> layers, List<EditorPanel> panels) {
     }
 
     /** What the column and the panels see of the editor: its history, with a dragged change shown until let go. */

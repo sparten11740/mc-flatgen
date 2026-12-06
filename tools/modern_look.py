@@ -111,6 +111,9 @@ ICONS = {
     "fold": (DIM, {"lines": [[(2, 12), (6, 8), (10, 16), (14, 8), (18, 16), (22, 12)]]}),
     "no": ("#ff5a5a", {"circles": [(12, 12, 8)], "lines": [[(6.5, 17.5), (17.5, 6.5)]]}),
     "falls": ("#1a1200", {"lines": [[(12, 5), (12, 19)], [(19, 12), (12, 19), (5, 12)]]}),
+    "arrow_down": (INK, {"lines": [[(12, 5), (12, 19)], [(5, 12), (12, 19), (19, 12)]]}),
+    "chevron_down": (INK, {"lines": [[(6, 9), (12, 15), (18, 9)]]}),
+    "drop": ("#5f9bff", {"lines": [[(12, 3.5), (16.2, 11), ("arc", 12, 14.5, 5.5, -40, 220), (12, 3.5)]]}),
 }
 # Icons that are another drawn mirrored, left to right.
 MIRRORED = {"redo": "undo", "arrow_right": "arrow_left"}
