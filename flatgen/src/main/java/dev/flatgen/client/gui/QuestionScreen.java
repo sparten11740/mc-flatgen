@@ -27,6 +27,17 @@ public final class QuestionScreen extends FlatgenScreen {
     private final Icon picture;
     private final List<Component> words;
     private final Runnable yes;
+    private final Answer yesAnswer;
+    private final Answer noAnswer;
+
+    /**
+     * One of the question's two answers, as its button shows it.
+     *
+     * @param icon  the picture of what the answer does
+     * @param label its words
+     */
+    public record Answer(Icon icon, Component label) {
+    }
     /** The No button as last laid out, where the keyboard's focus starts, so Enter alone does nothing for good. */
     private Widget no;
 
@@ -35,11 +46,20 @@ public final class QuestionScreen extends FlatgenScreen {
      * picture of what Yes does stands above the words, so a player who cannot read knows what they agree to.
      */
     public QuestionScreen(Screen parent, Icon picture, Component title, List<Component> words, Runnable yes) {
+        this(parent, picture, title, words, yes, new Answer(Icon.line("check"), CommonComponents.GUI_YES),
+                new Answer(Icon.line("cross"), CommonComponents.GUI_NO));
+    }
+
+    /** Asks so, its two answers pictured and named for what they do rather than Yes and No. */
+    public QuestionScreen(Screen parent, Icon picture, Component title, List<Component> words, Runnable yes,
+            Answer yesAnswer, Answer noAnswer) {
         super(title);
         this.parent = parent;
         this.picture = picture;
         this.words = List.copyOf(words);
         this.yes = yes;
+        this.yesAnswer = yesAnswer;
+        this.noAnswer = noAnswer;
     }
 
     /** The dialog in the middle of the screen, as tall as its words need. */
@@ -54,12 +74,12 @@ public final class QuestionScreen extends FlatgenScreen {
         int titleTop = dialog.y() + PADDING + Icon.SIZE + GAP;
         int wordsTop = titleTop + TextStyle.TITLE.lineHeight() + GAP;
         int buttonsY = wordsTop + wordsHeight + GAP;
-        int yesWidth = actionWidth(CommonComponents.GUI_YES);
-        int noWidth = actionWidth(CommonComponents.GUI_NO);
+        int yesWidth = actionWidth(yesAnswer.label());
+        int noWidth = actionWidth(noAnswer.label());
         int yesX = dialog.right() - PADDING - yesWidth;
-        Widget answerYes = new TextButton(Icon.line("check"), CommonComponents.GUI_YES, new Rect(yesX, buttonsY,
+        Widget answerYes = new TextButton(yesAnswer.icon(), yesAnswer.label(), new Rect(yesX, buttonsY,
                 yesWidth, BUTTON_HEIGHT), this::answerYes).kind(Look.ButtonKind.DANGER);
-        no = new TextButton(Icon.line("cross"), CommonComponents.GUI_NO, new Rect(yesX - GAP - noWidth, buttonsY,
+        no = new TextButton(noAnswer.icon(), noAnswer.label(), new Rect(yesX - GAP - noWidth, buttonsY,
                 noWidth, BUTTON_HEIGHT), this::onClose);
         return List.of(new Surface(Look.SHEET, dialog),
                 new Label(picture, Component.empty(), new Rect(dialog.x() + PADDING, dialog.y() + PADDING, Icon.SIZE,

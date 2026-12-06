@@ -33,6 +33,7 @@ final class EditorPanels {
             new CodePanel(),
             new LayerPanel(),
             new HistoryPanel(),
+            new StatesNoticePanel(),
             new MessagePanel(),
             new GameEditorPanel());
 
