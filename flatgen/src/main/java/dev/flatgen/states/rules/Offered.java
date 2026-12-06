@@ -86,7 +86,7 @@ public final class Offered {
     public static List<Row> rows(BlockProperties properties, boolean advanced) {
         List<Row> rows = new ArrayList<>();
         for (String name : NAMES) {
-            if (properties.values().containsKey(name) && shown(properties, name)) {
+            if (properties.values().containsKey(name)) {
                 rows.add(new Row(name, properties.values().get(name), true));
             }
         }
@@ -152,13 +152,9 @@ public final class Offered {
     }
 
     private static void addAdvanced(List<Row> rows, BlockProperties properties, String name, List<String> values) {
-        if (!NAMES.contains(name) && shown(properties, name)) {
+        if (!NAMES.contains(name)) {
             rows.add(new Row(name, values, false));
         }
-    }
-
-    private static boolean shown(BlockProperties properties, String name) {
-        return !(name.equals(HALF) && isTwoBlock(properties));
     }
 
     private static boolean isHalves(List<String> values) {
@@ -188,8 +184,8 @@ public final class Offered {
 
     private static Words half(String value) {
         return switch (value) {
-            case "bottom" -> Words.translated("flatgen.state.half.bottom");
-            case "top" -> Words.translated("flatgen.state.half.top");
+            case "bottom", "lower" -> Words.translated("flatgen.state.half.bottom");
+            case "top", "upper" -> Words.translated("flatgen.state.half.top");
             case "double" -> Words.translated("flatgen.state.half.double");
             default -> Words.literal(value);
         };

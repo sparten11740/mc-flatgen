@@ -71,7 +71,7 @@ owner was away.
   rotation, bites, candles, pickles; the rest only in Advanced, under their own names. Leaves stay as the game has them,
   decaying unless the player sets `persistent` in Advanced: kept from decaying by Flatgen, every leaves layer would need
   the data pack and its question (the owner's choice, 2026-12-06). Picking a two-block plant makes the layer its lower
-  half and adds its upper half above.
+  half and adds its upper half above; its Half row switches either.
 - **Codes.** A stated layer is written as `block[property=value,…]`, the syntax of the game's commands, which Flatgen's
   paste reads; a code without states stays exactly the game's.
 - **Done.** While a layer has a state, a "Data pack" notice after undo and redo says, in its tooltip: "Advanced layer

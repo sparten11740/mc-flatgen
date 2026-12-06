@@ -22,10 +22,13 @@ class OfferedTest {
     }
 
     @Test
-    void leavesATwoBlockPlantsHalvesToFlatgen() {
+    void offersATwoBlockPlantsHalfAsTopAndBottom() {
         assertTrue(Offered.isTwoBlock(TestBlocks.TALL_GRASS));
         assertFalse(Offered.isTwoBlock(TestBlocks.STAIRS));
-        assertEquals(List.of(), Offered.rows(TestBlocks.TALL_GRASS, true));
+        List<Offered.Row> rows = Offered.rows(TestBlocks.TALL_GRASS, false);
+        assertEquals(List.of(new Offered.Row("half", List.of("upper", "lower"), true)), rows);
+        assertEquals(translated("flatgen.state.half.top"), Offered.value(rows.get(0), "upper"));
+        assertEquals(translated("flatgen.state.half.bottom"), Offered.value(rows.get(0), "lower"));
         assertEquals(Map.of("half", "upper"), Offered.half(TestBlocks.TALL_GRASS, Offered.UPPER));
         assertEquals(Map.of(), Offered.half(TestBlocks.TALL_GRASS, Offered.LOWER));
         assertEquals(Map.of(), Offered.half(TestBlocks.STAIRS, Offered.UPPER));
