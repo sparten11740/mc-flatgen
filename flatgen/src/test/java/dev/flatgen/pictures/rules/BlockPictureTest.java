@@ -65,8 +65,30 @@ class BlockPictureTest {
         assertCorner(side.get(0), 0, 0, 0, 0);
         assertCorner(side.get(0), 16, 16, 1, 1);
         List<BlockPicture.Placed> angled = BlockPicture.angled(box(0, 0, 0, 1, 0.5F, 1), true);
-        assertEquals(List.of(BlockPicture.Placed.WATER, BlockPicture.Placed.WATER, BlockPicture.Placed.WATER),
-                angled.subList(0, 3).stream().map(BlockPicture.Placed::face).toList());
+        assertEquals(List.of(BlockPicture.Placed.WATER, BlockPicture.Placed.WATER),
+                angled.subList(0, 2).stream().map(BlockPicture.Placed::face).toList());
+    }
+
+    @Test
+    void laysTheWatersSurfaceOverThePartsLowerThanItAtAnAngle() {
+        List<BlockPicture.Placed> slab = BlockPicture.angled(box(0, 0, 0, 1, 0.5F, 1), true);
+        assertEquals(1, slab.stream().filter(placed -> placed.face() == BlockPicture.Placed.WATER_OVER).count());
+        assertTrue(BlockPicture.angled(box(0, 0, 0, 1, 0.5F, 1), false).stream()
+                .noneMatch(placed -> placed.face() < 0));
+    }
+
+    @Test
+    void findsTheWaterOnlyWhereTheBlockLeavesRoom() {
+        List<BlockPicture.Face> stairs = new ArrayList<>(box(0, 0, 0, 1, 0.5F, 1));
+        stairs.addAll(box(0.5F, 0.5F, 0, 1, 1, 1));
+        List<BlockPicture.Face> water = BlockPicture.waterTops(stairs);
+        assertEquals(1, water.size());
+        List<BlockPicture.Corner> corners = water.get(0).corners();
+        assertEquals(0, corners.stream().mapToDouble(BlockPicture.Corner::x).min().orElseThrow(), 0.001);
+        assertEquals(0.5, corners.stream().mapToDouble(BlockPicture.Corner::x).max().orElseThrow(), 0.001);
+        assertEquals(1, corners.stream().mapToDouble(BlockPicture.Corner::z).max().orElseThrow(), 0.001);
+        assertEquals(BlockPicture.WATER_LEVEL, corners.get(0).y(), 0.001);
+        assertEquals(List.of(), BlockPicture.waterTops(box(0, 0, 0, 1, 1, 1)));
     }
 
     @Test

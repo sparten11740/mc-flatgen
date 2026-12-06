@@ -1,11 +1,13 @@
 package dev.flatgen.pictures.rules;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.DoubleStream;
 
 /**
  * How a block's model faces lie in a picture of it (F34): from the side, as the editor's column shows a block, or at an
@@ -29,6 +31,8 @@ public final class BlockPicture {
     private static final float SHADE_TOP = 0.4F;
     private static final float SHADE_EAST = 0.2F;
     private static final int CORNERS = 4;
+    /** How high the water a block holds stands in it, in blocks. */
+    static final float WATER_LEVEL = 14F / SPRITE_PIXELS;
 
     private BlockPicture() {
     }
@@ -91,7 +95,8 @@ public final class BlockPicture {
     /**
      * A face as the picture draws it, in drawing order.
      *
-     * @param face      the face's place among those given, or {@link #WATER} for the water behind the block
+     * @param face      the face's place among those given, {@link #WATER} for the water behind the block, or
+     *                  {@link #WATER_OVER} for the water over it
      * @param transform where its sprite's pixels go
      * @param u0        the first pixel across the sprite it shows
      * @param v0        the first pixel down
@@ -103,8 +108,10 @@ public final class BlockPicture {
      */
     public record Placed(int face, Transform transform, int u0, int v0, int u1, int v1, float shade,
             boolean mirrored) {
-        /** The face that stands for the water a block holds. */
+        /** The face that stands for the water a block holds, behind it. */
         public static final int WATER = -1;
+        /** The face that stands for the same water over the block, which the block would otherwise hide. */
+        public static final int WATER_OVER = -2;
     }
 
     /**
@@ -123,19 +130,102 @@ public final class BlockPicture {
 
     /**
      * The block at an angle, as the inventory shows it: the faces the viewer sees, the farthest first, each lit as the
-     * inventory lights it, the top brightest, then the east face on the left; water first where the block holds some,
-     * its top and two sides.
+     * inventory lights it, the top brightest, then the east face on the left; where the block holds water, the water's
+     * two sides behind the block, and its surface over the parts lower than it, among the block's faces by depth.
      */
     public static List<Placed> angled(List<Face> faces, boolean water) {
         List<Placed> placed = new ArrayList<>();
+        List<Face> all = new ArrayList<>(faces);
         if (water) {
-            List.of(Step.NORTH, Step.EAST, Step.UP).forEach(side -> place(Placed.WATER, waterFace(side),
-                    BlockPicture::atAnAngle, shade(normal(waterFace(side)))).ifPresent(placed::add));
+            List.of(Step.NORTH, Step.EAST).forEach(side -> place(Placed.WATER, waterFace(side), BlockPicture::atAnAngle,
+                    shade(normal(waterFace(side)))).ifPresent(placed::add));
+            all.addAll(waterTops(faces));
         }
-        order(faces, face -> depth(middle(face)), face -> dot(normal(face), VIEWER) > 0).forEach(index ->
-                place(index, faces.get(index), BlockPicture::atAnAngle, shade(normal(faces.get(index))))
-                        .ifPresent(placed::add));
+        order(all, face -> depth(middle(face)), face -> dot(normal(face), VIEWER) > 0).forEach(index ->
+                place(index < faces.size() ? index : Placed.WATER_OVER, all.get(index), BlockPicture::atAnAngle,
+                        index < faces.size() ? shade(normal(all.get(index))) : 1F).ifPresent(placed::add));
         return placed;
+    }
+
+    /**
+     * The water's surface over the parts of the block lower than it: over each of the block's pixel columns whose top,
+     * as its upward faces give it, stands below the water, in rectangles of the same runs across.
+     */
+    static List<Face> waterTops(List<Face> faces) {
+        float[][] tops = new float[SPRITE_PIXELS][SPRITE_PIXELS];
+        for (float[] row : tops) {
+            Arrays.fill(row, -1);
+        }
+        faces.stream().filter(face -> face.facing().equals(Step.UP)).forEach(face -> raise(tops, face));
+        List<Face> water = new ArrayList<>();
+        List<int[]> open = new ArrayList<>();
+        for (int z = 0; z <= SPRITE_PIXELS; z++) {
+            open = nextRow(open, z < SPRITE_PIXELS ? wetRuns(tops, z) : List.of(), z, water);
+        }
+        return water;
+    }
+
+    /** Raises the columns an upward face covers to its height. */
+    private static void raise(float[][] tops, Face face) {
+        int x0 = pixel(face, Corner::x, true);
+        int x1 = pixel(face, Corner::x, false);
+        int z0 = pixel(face, Corner::z, true);
+        int z1 = pixel(face, Corner::z, false);
+        float y = (float) face.corners().stream().mapToDouble(Corner::y).max().orElse(0);
+        for (int x = Math.max(0, x0); x < Math.min(SPRITE_PIXELS, x1); x++) {
+            for (int z = Math.max(0, z0); z < Math.min(SPRITE_PIXELS, z1); z++) {
+                tops[x][z] = Math.max(tops[x][z], y);
+            }
+        }
+    }
+
+    /** Where a face starts or ends along an axis, in the block's pixels. */
+    private static int pixel(Face face, ToDoubleFunction<Corner> axis, boolean first) {
+        DoubleStream along = face.corners().stream().mapToDouble(axis);
+        return (int) Math.round((first ? along.min() : along.max()).orElse(0) * SPRITE_PIXELS);
+    }
+
+    /** The runs of one row of columns that stand below the water, as their first column and the one after the last. */
+    private static List<int[]> wetRuns(float[][] tops, int z) {
+        List<int[]> runs = new ArrayList<>();
+        for (int x = 0; x < SPRITE_PIXELS; x++) {
+            boolean wet = tops[x][z] < WATER_LEVEL;
+            if (wet && (runs.isEmpty() || runs.get(runs.size() - 1)[1] != x)) {
+                runs.add(new int[] {x, x + 1});
+            } else if (wet) {
+                runs.get(runs.size() - 1)[1] = x + 1;
+            }
+        }
+        return runs;
+    }
+
+    /**
+     * Carries on each open rectangle a row runs the same as, closing the others into water at this row, and opens the
+     * row's other runs; the rectangles open after this row.
+     */
+    private static List<int[]> nextRow(List<int[]> open, List<int[]> runs, int z, List<Face> water) {
+        List<int[]> left = new ArrayList<>(runs);
+        List<int[]> next = new ArrayList<>();
+        for (int[] rectangle : open) {
+            Optional<int[]> same = left.stream().filter(run -> run[0] == rectangle[0] && run[1] == rectangle[1])
+                    .findFirst();
+            same.ifPresentOrElse(run -> next.add(rectangle), () -> water.add(waterTop(rectangle, z)));
+            same.ifPresent(left::remove);
+        }
+        left.forEach(run -> next.add(new int[] {run[0], run[1], z}));
+        return next;
+    }
+
+    /** The water's surface over the columns from a rectangle's first to this row. */
+    private static Face waterTop(int[] rectangle, int z) {
+        float pixels = SPRITE_PIXELS;
+        int x0 = rectangle[0];
+        int x1 = rectangle[1];
+        int z0 = rectangle[2];
+        return new Face(List.of(new Corner(x0 / pixels, WATER_LEVEL, z0 / pixels, x0, z0),
+                new Corner(x0 / pixels, WATER_LEVEL, z / pixels, x0, z),
+                new Corner(x1 / pixels, WATER_LEVEL, z / pixels, x1, z),
+                new Corner(x1 / pixels, WATER_LEVEL, z0 / pixels, x1, z0)), Step.UP, Placed.WATER_OVER, 0);
     }
 
     /** A side of the whole block as water fills it, its sprite shown whole. */

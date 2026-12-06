@@ -40,8 +40,13 @@ public final class BlockSides {
     public static final int TILE = 16;
     /** White, the tint of a face the game does not tint. */
     static final int UNTINTED = 0xFFFFFF;
-    /** How opaque the water a block holds is drawn. */
+    /** How opaque the water a block holds is drawn behind it. */
     private static final float WATER_ALPHA = 0.75F;
+    /**
+     * How many times its surface over the block's lower parts is drawn, the game's water sprite being itself partly
+     * see-through: the wood below would otherwise turn it grey.
+     */
+    private static final int SURFACE_PASSES = 2;
     /** The fewest GUI pixels a block's tile is tall before the column's tiles stop following its blocks. */
     private static final int SMALLEST_BLOCK = 4;
     private static final int CHANNEL = 0xFF;
@@ -172,7 +177,7 @@ public final class BlockSides {
     /** Draws a placed face into the area {x, y, width, height}, its sprite's pixels where its transform puts them. */
     private static void drawPlaced(GuiGraphics graphics, Look look, BlockPicture.Placed placed, int fluidColor,
             float[] area) {
-        boolean water = placed.face() == BlockPicture.Placed.WATER;
+        boolean water = placed.face() < 0;
         TextureAtlasSprite sprite = water ? look.water().orElseThrow() : look.faces().get(placed.face()).sprite();
         int tint = shaded(water ? fluidColor : look.faces().get(placed.face()).tint(), placed.shade());
         BlockPicture.Transform transform = placed.transform();
@@ -189,7 +194,10 @@ public final class BlockSides {
         graphics.pose().last().pose().mul(new Matrix4f(transform.a(), transform.b(), 0, 0, transform.c(),
                 transform.d(), 0, 0, 0, 0, 1, 0, transform.e(), transform.f(), 0, 1));
         //?}
-        blitPart(graphics, sprite, placed, tint, water ? WATER_ALPHA : 1F);
+        int passes = placed.face() == BlockPicture.Placed.WATER_OVER ? SURFACE_PASSES : 1;
+        for (int pass = 0; pass < passes; pass++) {
+            blitPart(graphics, sprite, placed, tint, water ? WATER_ALPHA : 1F);
+        }
         //? if >=1.21.11 {
         /*graphics.pose().popMatrix();
         *///?} else {
