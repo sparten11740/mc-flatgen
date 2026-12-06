@@ -91,6 +91,7 @@ v3 and v4 may swap; both come after v2.
 | F33 | [NeoForge on 1.21](33-neoforge-1-21.md) | done | F20 |
 | F34 | [Block states on layers](34-block-states.md) | done | F21, F22 |
 | F35 | [The library's action buttons tidied](35-library-actions.md) | done | F34 |
+| F36 | [Create the world from the editor](36-create-from-editor.md) | doing | F34 |
 
 ### Design track, when the owner asks for it
 
