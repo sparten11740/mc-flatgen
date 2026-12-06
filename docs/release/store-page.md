@@ -27,8 +27,10 @@ included.
 - **Ten languages:** English, German, Simplified Chinese, Japanese, Korean, Russian, Brazilian Portuguese, Spanish,
   French and Polish.
 
-Worlds made with Flatgen are plain superflat worlds: they open without the mod. It is a client mod; servers do not
-need it.
+Worlds made with Flatgen open without the mod installed. Worlds defined without block states are plain superflat worlds.
+When using advanced block states, such as changing the orientation of a layer of stairs or waterlogged slabs, the world
+carries a small data pack of its own. The game will ask about experimental settings in that case when you create or open
+it. It is a client mod; servers do not need it.
 
 **For mod and pack authors:** add switches of your own, such as an airport at the spawn, as data files with no code,
 and ship presets and a default with your pack. See the guides on GitHub.

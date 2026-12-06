@@ -28,7 +28,10 @@ Create World → World Type: Superflat → Customize opens Flatgen instead of th
 |---|---|
 | ![The block picker](docs/screenshots/blocks.png) | ![A flat Nether](docs/screenshots/nether.png) |
 
-Worlds made with Flatgen are plain superflat worlds: they open without the mod.
+Worlds made with Flatgen open without the mod installed. Worlds defined without block states are plain superflat worlds.
+When using advanced block states, such as changing the orientation of a layer of stairs or waterlogged slabs, the world
+carries a small data pack of its own. The game will ask about experimental settings in that case when you create or open
+it.
 
 Mods and modpacks can add switches of their own, such as an airport at the spawn, as data files with no code:
 [docs/world-options.md](docs/world-options.md). Modpacks can also bring their own presets and choose the one Superflat
