@@ -10,14 +10,14 @@ crops. The game's superflat settings keep only a block per layer, always in its 
 
 ## Acceptance criteria
 
-- [ ] A layer may carry a block state, the properties the player set; files keep it, and every edit that keeps a layer
+- [x] A layer may carry a block state, the properties the player set; files keep it, and every edit that keeps a layer
   keeps its state.
-- [ ] A world created from a preset with stated layers generates them with their states, and still opens without
+- [x] A world created from a preset with stated layers generates them with their states, and still opens without
   Flatgen; a preset without states creates exactly the world it did before.
-- [ ] The editor shows a layer's state and lets the player change it; the column draws it.
-- [ ] Copying and pasting a code keeps states; a code without them stays the game's.
-- [ ] Missing properties are found and offered like missing blocks; exports say what they cannot carry.
-- [ ] `docs/pack-authors.md` describes a layer's `properties` for presets in packs.
+- [x] The editor shows a layer's state and lets the player change it; the column draws it.
+- [x] Copying and pasting a code keeps states; a code without them stays the game's.
+- [x] Missing properties are found and offered like missing blocks; exports say what they cannot carry.
+- [x] `docs/pack-authors.md` describes a layer's `properties` for presets in packs.
 - [ ] Tests and play tests on every node.
 
 ## Design

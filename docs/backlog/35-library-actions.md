@@ -1,6 +1,6 @@
 # F35 The library's action buttons tidied
 
-Milestone: after v1 · Release: v1.x · Status: doing · Depends on: F34
+Milestone: after v1 · Release: v1.x · Status: done · Depends on: F34
 
 ## Why
 
