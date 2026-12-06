@@ -90,7 +90,7 @@ v3 and v4 may swap; both come after v2.
 | F31 | [What the release review left open](31-review-decisions.md) | done | F20 |
 | F33 | [NeoForge on 1.21](33-neoforge-1-21.md) | done | F20 |
 | F34 | [Block states on layers](34-block-states.md) | doing | F21, F22 |
-| F35 | [The library's action buttons tidied](35-library-actions.md) | todo | F34 |
+| F35 | [The library's action buttons tidied](35-library-actions.md) | doing | F34 |
 
 ### Design track, when the owner asks for it
 
