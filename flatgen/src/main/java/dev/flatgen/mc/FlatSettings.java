@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -25,6 +26,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 
 /**
@@ -40,6 +42,25 @@ public final class FlatSettings {
             String name, String icon) {
         JsonElement json = orThrow(FlatLevelGeneratorSettings.CODEC.encodeStart(ops(registries), settings));
         return VanillaSettings.fromJson(json.getAsJsonObject(), name, icon);
+    }
+
+    /**
+     * The preset of a world's dimensions, under this name and icon: these overworld settings, and the Nether's and the
+     * End's stacks where those dimensions are superflat.
+     */
+    public static PresetReading toPreset(FlatLevelGeneratorSettings overworld,
+            Map<ResourceKey<LevelStem>, LevelStem> dimensions, HolderLookup.Provider registries, String name,
+            String icon) {
+        PresetReading read = toPreset(overworld, registries, name, icon);
+        Preset preset = read.preset().withOtherStacks(dimension -> WorldTypes.flatSettings(dimensions, dimension)
+                .map(settings -> toStack(settings, registries)));
+        return new PresetReading(preset, read.problems());
+    }
+
+    /** The preset of the world on the Create World screen, its overworld as the screen's superflat settings have it. */
+    public static Preset toPreset(WorldCreationContext context) {
+        return toPreset(WorldCreation.flatSettings(context), WorldTypes.byKey(context.selectedDimensions()),
+                context.worldgenLoadContext(), "", "").preset();
     }
 
     /**

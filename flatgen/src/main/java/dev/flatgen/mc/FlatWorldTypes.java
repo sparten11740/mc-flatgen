@@ -1,7 +1,6 @@
 package dev.flatgen.mc;
 
 import dev.flatgen.preset.rules.Dimension;
-import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.preset.rules.PresetReading;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -43,10 +42,8 @@ public final class FlatWorldTypes {
     private static PresetReading reading(Holder.Reference<WorldPreset> type, HolderLookup.Provider registries) {
         Map<ResourceKey<LevelStem>, LevelStem> dimensions = WorldTypes.dimensions(type);
         String name = Component.translatable(type.key().location().toLanguageKey("generator")).getString();
-        PresetReading overworld = FlatSettings.toPreset(WorldTypes.flatSettings(dimensions, Dimension.OVERWORLD)
-                .orElseThrow(), registries, name, "");
-        Preset preset = overworld.preset().withTopBlockIcon().withOtherStacks(dimension -> WorldTypes
-                .flatSettings(dimensions, dimension).map(settings -> FlatSettings.toStack(settings, registries)));
-        return new PresetReading(preset, overworld.problems());
+        PresetReading read = FlatSettings.toPreset(WorldTypes.flatSettings(dimensions, Dimension.OVERWORLD)
+                .orElseThrow(), dimensions, registries, name, "");
+        return new PresetReading(read.preset().withTopBlockIcon(), read.problems());
     }
 }

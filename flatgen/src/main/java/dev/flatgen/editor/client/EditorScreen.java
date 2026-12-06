@@ -106,11 +106,7 @@ public final class EditorScreen extends FlatgenScreen {
             worlds.put(dimension, new World(type.minY(), type.height()));
         }
         this.worldOptions = InstalledOptions.load();
-        Preset overworld = FlatSettings.toPreset(WorldCreation.flatSettings(context), context.worldgenLoadContext(), "",
-                ICON).preset();
-        Preset preset = OptionSessions.shown(parent, overworld.withOtherStacks(dimension -> WorldCreation.flatSettings(
-                context, dimension).map(settings -> FlatSettings.toStack(settings, context.worldgenLoadContext()))),
-                worldOptions);
+        Preset preset = OptionSessions.shown(parent, FlatSettings.toPreset(context).withIcon(ICON), worldOptions);
         this.history = new History(EditorState.of(preset));
     }
 
