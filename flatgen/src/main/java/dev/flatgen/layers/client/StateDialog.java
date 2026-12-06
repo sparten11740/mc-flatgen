@@ -1,12 +1,11 @@
 package dev.flatgen.layers.client;
 
-import dev.flatgen.client.gui.AnchoredScreen;
 import dev.flatgen.client.gui.Canvas;
+import dev.flatgen.client.gui.DialogScreen;
 import dev.flatgen.client.gui.Icon;
 import dev.flatgen.client.gui.Look;
 import dev.flatgen.client.gui.PictureButton;
 import dev.flatgen.client.gui.PictureChoice;
-import dev.flatgen.client.gui.PopoverScreen;
 import dev.flatgen.client.gui.StateChip;
 import dev.flatgen.client.gui.TextButton;
 import dev.flatgen.client.gui.TextStyle;
@@ -34,12 +33,12 @@ import net.minecraft.network.chat.Component;
 
 /**
  * A layer's state on its card (F34): the chip beside the layer's thickness says the state in small pictures and words,
- * and opens a popover offering each property's values as pictures of the block in that state, Advanced adding the rest
+ * and opens a dialog offering each property's values as pictures of the block in that state, Advanced adding the rest
  * under the game's own names, and a way back to the block as it comes.
  */
-final class StatePopover {
-    /** The popover's width, its rows' labels' width, and the space between its parts, in GUI pixels. */
-    private static final int WIDTH = 266;
+final class StateDialog {
+    /** The dialog's width, room for six pictures in a row, its rows' labels' width, and the space between its parts. */
+    private static final int WIDTH = 360;
     private static final int LABEL = 52;
     private static final int GAP = 4;
     private static final int SECTION = 8;
@@ -51,15 +50,13 @@ final class StatePopover {
     private static final Map<String, BlockProperties> PROPERTIES = new HashMap<>();
     /** Whether a block's property is pictured, by block and property: its values look different. */
     private static final Map<String, Boolean> PICTURED = new HashMap<>();
-    /** Where each card's chip was last laid out, which its popover follows as the editor lays out again. */
-    private static final Map<Integer, Rect> CHIPS = new HashMap<>();
 
-    private StatePopover() {
+    private StateDialog() {
     }
 
     /**
      * How wide the layer's chip is, at most {@code most}, though never narrower than its caret; 0 when its block has no
-     * row in the popover, so it has none.
+     * row in the dialog, so it has none.
      */
     static int chipWidth(EditorContext editor, int index, int most) {
         List<StateChip.Part> parts = parts(editor, index);
@@ -67,25 +64,18 @@ final class StatePopover {
                 Math.min(most, StateChip.width(parts, text -> editor.textWidth(text, TextStyle.BODY))));
     }
 
-    /** Forgets where the chips were, as the cards are laid out again. */
-    static void forgetChips() {
-        CHIPS.clear();
-    }
-
-    /** The layer's chip in this place, opening its popover under it. */
+    /** The layer's chip in this place, opening its dialog. */
     static StateChip chip(EditorContext editor, int index, Rect place) {
-        CHIPS.put(index, place);
         return new StateChip(place, () -> parts(editor, index), () -> layer(editor, index).hasState(),
-                () -> open(editor, index, () -> CHIPS.getOrDefault(index, place)),
+                () -> open(editor, index),
                 () -> List.of(Component.translatable("flatgen.state.chip"), Names.block(layer(editor, index).block())));
     }
 
-    /** Selects the layer and opens its popover under the chip. */
-    private static void open(EditorContext editor, int index, Supplier<Rect> anchor) {
+    /** Selects the layer and opens its dialog. */
+    private static void open(EditorContext editor, int index) {
         editor.select(index);
         Component title = Component.translatable("flatgen.state.title", Names.block(layer(editor, index).block()));
-        editor.open(new PopoverScreen(title, editor.screen(), anchor, AnchoredScreen.Edge.RIGHT, WIDTH,
-                new Content(editor, index)));
+        editor.open(new DialogScreen(title, editor.screen(), WIDTH, new Content(editor, index)));
     }
 
     /** What the chip says: the parts of {@link Offered#chip}, an arrow before a way faced and a drop before water. */
@@ -127,10 +117,10 @@ final class StatePopover {
     }
 
     /**
-     * The popover's parts: its header, the block in its state with its name and what the popover is for; a row for
+     * The dialog's parts: its header, the block in its state with its name and what the dialog is for; a row for
      * each property, its values as choices that wrap; and the way back to the block as it comes.
      */
-    private record Content(EditorContext editor, int index) implements PopoverScreen.Content {
+    private record Content(EditorContext editor, int index) implements DialogScreen.Content {
         @Override
         public int height(int width) {
             int rows = 0;

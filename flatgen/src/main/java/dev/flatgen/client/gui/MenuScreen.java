@@ -1,5 +1,6 @@
 package dev.flatgen.client.gui;
 
+import dev.flatgen.client.gui.rules.PageFrame;
 import dev.flatgen.client.gui.rules.Rect;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,14 +16,18 @@ import net.minecraft.network.chat.Component;
  * menu first; one that stays, such as a switch, keeps it open to be turned over again. A click outside the panel and
  * Escape close it.
  */
-public final class MenuScreen extends AnchoredScreen {
+public final class MenuScreen extends PanelScreen {
     /** The panel's width, a row's height and the space inside the panel's edges, in GUI pixels. */
     private static final int WIDTH = 160;
     private static final int ROW = 20;
     private static final int PADDING = 3;
     /** The height of the line parting two groups, with the space around it, in GUI pixels. */
     private static final int SEPARATOR = 7;
+    /** The space between the button and the panel, in GUI pixels. */
+    private static final int AWAY = 2;
 
+    /** Where the button that opened the menu is now, as the screen behind lays it out again. */
+    private final Supplier<Rect> button;
     private final List<List<Row>> groups;
 
     /** A row of a menu, made for its place in the panel, with what closes the menu. */
@@ -39,7 +44,8 @@ public final class MenuScreen extends AnchoredScreen {
      * @param button where the button that opened it is, in GUI pixels, as {@code parent} last laid it out
      */
     public MenuScreen(Component title, Screen parent, Supplier<Rect> button, List<List<Row>> groups) {
-        super(title, parent, button, Edge.RIGHT);
+        super(title, parent);
+        this.button = button;
         this.groups = List.copyOf(groups);
     }
 
@@ -67,6 +73,25 @@ public final class MenuScreen extends AnchoredScreen {
     @Override
     protected int padding() {
         return PADDING;
+    }
+
+    @Override
+    protected String surface() {
+        return Look.TOOLTIP;
+    }
+
+    /** Under the button, its right edge at the button's, kept on the screen; above it where there is more room. */
+    @Override
+    protected Rect place(int width, int height, int panelWidth, int wanted) {
+        Rect control = button.get();
+        int x = Math.max(PageFrame.MARGIN,
+                Math.min(control.right() - panelWidth, width - PageFrame.MARGIN - panelWidth));
+        int roomBelow = height - PageFrame.MARGIN - control.bottom() - AWAY;
+        int roomAbove = control.y() - AWAY - PageFrame.MARGIN;
+        boolean below = wanted <= roomBelow || roomBelow >= roomAbove;
+        int panelHeight = Math.min(wanted, below ? roomBelow : roomAbove);
+        return new Rect(x, below ? control.bottom() + AWAY : control.y() - AWAY - panelHeight, panelWidth,
+                panelHeight);
     }
 
     @Override

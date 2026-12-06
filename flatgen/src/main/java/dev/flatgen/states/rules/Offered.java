@@ -7,12 +7,12 @@ import java.util.Optional;
 
 /**
  * What the editor offers of a layer's block state (F34): the properties a player picks by picture, by name, so that
- * modded blocks reusing them get them too, each a row of the popover with its label and its values' words, and the
+ * modded blocks reusing them get them too, each a row of the dialog with its label and its values' words, and the
  * chip's words for a state. The rest only Advanced shows, under the game's own names. The halves of a two-block plant
  * are Flatgen's to keep, so neither shows them.
  */
 public final class Offered {
-    /** The properties offered, in the popover's order. */
+    /** The properties offered, in the dialog's order. */
     public static final List<String> NAMES = List.of("facing", "axis", "half", "type", "waterlogged", "layers", "age",
             "rotation", "bites", "candles", "pickles");
     /** The property a two-block plant's halves are told apart by, and the halves. */
@@ -24,7 +24,7 @@ public final class Offered {
     }
 
     /**
-     * A row of the popover.
+     * A row of the dialog.
      *
      * @param name    the property's name
      * @param values  its values, in the block's order
@@ -80,7 +80,7 @@ public final class Offered {
     }
 
     /**
-     * The popover's rows for a block: the properties offered, in their order, then in Advanced the rest, in the block's
+     * The dialog's rows for a block: the properties offered, in their order, then in Advanced the rest, in the block's
      * order; a two-block plant's halves in neither.
      */
     public static List<Row> rows(BlockProperties properties, boolean advanced) {

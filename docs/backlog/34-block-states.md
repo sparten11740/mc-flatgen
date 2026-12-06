@@ -61,7 +61,7 @@ owner was away.
     biome copy the game no longer has would turn into plains. A screen re-creating a world with stated layers is
     followed the same way.
 - **Editor.** A chip on the layer card, right of its name beside the depth stepper and as tall as it, shows the state, a
-  picture and a word for each property, and opens a popover with each property's values as pictures (as words where they
+  picture and a word for each property, and opens a dialog with each property's values as pictures (as words where they
   look the same); the block tile and the column draw the block in its state, water the game's own texture in the biome's
   colour behind the block, so it shows where the block leaves room. Every block with a property offered gets the chip:
   grey with its current values while the block sits as it comes, blue with what differs once set; a block without one

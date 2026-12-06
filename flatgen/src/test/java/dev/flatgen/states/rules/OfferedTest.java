@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** The rows the popover offers for a block, their words, and the chip's words for a state. */
+/** The rows the dialog offers for a block, their words, and the chip's words for a state. */
 class OfferedTest {
     @Test
     void offersTheNamedPropertiesInItsOrderAndTheRestOnlyInAdvanced() {
