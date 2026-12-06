@@ -200,10 +200,10 @@ public final class EditorScreen extends FlatgenScreen {
                 actionWidth(check, CommonComponents.GUI_DONE), actionWidth(play, create));
         List<Widget> widgets = new ArrayList<>(laid.widgets(EditorRegion.FOOTER));
         widgets.add(new TextButton(cross, CommonComponents.GUI_CANCEL, actions.get(0), this::onClose));
-        widgets.add(new TextButton(check, CommonComponents.GUI_DONE, actions.get(1), this::done)
-                .kind(Look.ButtonKind.PRIMARY));
+        widgets.add(new TextButton(check, CommonComponents.GUI_DONE, actions.get(1), this::done));
         widgets.add(new TextButton(play, () -> create, actions.get(2), this::createWorld, () -> true,
-                () -> List.of(create, Component.translatable("flatgen.editor.create_world_tip"))));
+                () -> List.of(create, Component.translatable("flatgen.editor.create_world_tip")))
+                .kind(Look.ButtonKind.PRIMARY));
         return widgets;
     }
 
