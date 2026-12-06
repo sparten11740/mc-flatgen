@@ -14,6 +14,11 @@ public final class Ids {
         return colon < 0 ? GAME : id.substring(0, colon);
     }
 
+    /** An id's path, what follows its namespace, as {@code stone} of {@code minecraft:stone}. */
+    public static String path(String id) {
+        return id.substring(id.indexOf(':') + 1);
+    }
+
     /** An id with the game's namespace when it is written without one, as the game reads {@code stone}. */
     public static String withNamespace(String id) {
         return id.contains(":") ? id : GAME + ":" + id;

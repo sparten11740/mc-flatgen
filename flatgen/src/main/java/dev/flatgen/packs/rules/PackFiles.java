@@ -1,0 +1,62 @@
+package dev.flatgen.packs.rules;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import dev.flatgen.json.rules.JsonFields;
+import dev.flatgen.preset.rules.Ids;
+
+/** How the data packs Flatgen writes lay out their files: their {@code pack.mcmeta} and where a file of an id lies. */
+public final class PackFiles {
+    /** The namespace of what Flatgen's packs add. */
+    public static final String NAMESPACE = "flatgen";
+    /**
+     * The first data pack format whose game reads the formats a pack takes as a range, {@code min_format} to {@code
+     * max_format}, rather than {@code pack_format} with {@code supported_formats}.
+     */
+    static final int RANGED_FROM_DATA_FORMAT = 82;
+
+    private PackFiles() {
+    }
+
+    /**
+     * A version's pack formats.
+     *
+     * @param resources the resource pack format, its major version
+     * @param data      the data pack format, its major version
+     * @param dataMinor the data pack format's minor version, 0 for a version before formats had them
+     */
+    public record Formats(int resources, int data, int dataMinor) {
+    }
+
+    /** The {@code pack.mcmeta} of a pack that is both: the formats it takes, from the resource pack's to the data's. */
+    public static String mcmeta(Formats formats, String description) {
+        JsonObject about = new JsonObject();
+        if (formats.data() >= RANGED_FROM_DATA_FORMAT) {
+            JsonArray top = new JsonArray();
+            top.add(formats.data());
+            top.add(formats.dataMinor());
+            about.addProperty("min_format", formats.resources());
+            about.add("max_format", top);
+        } else {
+            JsonArray supported = new JsonArray();
+            supported.add(Math.min(formats.resources(), formats.data()));
+            supported.add(Math.max(formats.resources(), formats.data()));
+            about.addProperty("pack_format", formats.data());
+            about.add("supported_formats", supported);
+        }
+        about.addProperty("description", description);
+        JsonObject mcmeta = new JsonObject();
+        mcmeta.add("pack", about);
+        return JsonFields.PRETTY.toJson(mcmeta);
+    }
+
+    /** The {@code pack.mcmeta} of a data pack alone, which takes the data pack format only. */
+    public static String dataMcmeta(Formats formats, String description) {
+        return mcmeta(new Formats(formats.data(), formats.data(), formats.dataMinor()), description);
+    }
+
+    /** Where a data pack keeps the JSON file of an id of this kind, such as {@code worldgen/biome}. */
+    public static String path(String kind, String id) {
+        return "data/" + Ids.namespace(id) + "/" + kind + "/" + Ids.path(id) + ".json";
+    }
+}

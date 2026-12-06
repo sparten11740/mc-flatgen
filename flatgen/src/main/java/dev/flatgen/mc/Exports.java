@@ -2,8 +2,8 @@ package dev.flatgen.mc;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import dev.flatgen.exports.rules.DatapackFiles;
 import dev.flatgen.json.rules.JsonFields;
+import dev.flatgen.packs.rules.PackFiles;
 import dev.flatgen.preset.rules.Dimension;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,14 +32,14 @@ public final class Exports {
     }
 
     /** This version's resource and data pack formats, as the game itself gives them. */
-    public static DatapackFiles.PackFormats packFormats() {
+    public static PackFiles.Formats packFormats() {
         WorldVersion version = SharedConstants.getCurrentVersion();
         //? if >=1.21.11 {
         /*PackFormat data = version.packVersion(PackType.SERVER_DATA);
-        return new DatapackFiles.PackFormats(version.packVersion(PackType.CLIENT_RESOURCES).major(), data.major(),
+        return new PackFiles.Formats(version.packVersion(PackType.CLIENT_RESOURCES).major(), data.major(),
                 data.minor());
         *///?} else {
-        return new DatapackFiles.PackFormats(version.getPackVersion(PackType.CLIENT_RESOURCES),
+        return new PackFiles.Formats(version.getPackVersion(PackType.CLIENT_RESOURCES),
                 version.getPackVersion(PackType.SERVER_DATA), 0);
         //?}
     }
