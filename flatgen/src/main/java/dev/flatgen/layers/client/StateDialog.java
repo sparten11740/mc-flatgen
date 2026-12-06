@@ -79,7 +79,7 @@ final class StateDialog {
         editor.open(new DialogScreen(title, editor.screen(), WIDTH, new Content(editor, index)));
     }
 
-    /** What the chip says: the parts of {@link Offered#chip}, a needle before a direction, a drop before water. */
+    /** What the chip says: the parts of {@link Offered#chip}, an arrow before a direction, a drop before water. */
     private static List<StateChip.Part> parts(EditorContext editor, int index) {
         if (index >= editor.shown().layers().size()) {
             return List.of();
@@ -89,11 +89,11 @@ final class StateDialog {
                 .map(StateDialog::part).toList();
     }
 
-    /** A part of the chip: a direction as a compass needle and its letters, else the value's picture and words. */
+    /** A part of the chip: a direction as an arrow and its compass letters, else the value's picture and words. */
     private static StateChip.Part part(Offered.Shown shown) {
         Optional<Integer> point = Compass.point(shown.row().name(), shown.value());
         if (point.isPresent()) {
-            return new StateChip.Part(Optional.of("compass_" + point.get()),
+            return new StateChip.Part(Optional.of("direction_" + point.get()),
                     Component.translatable(Compass.letters(point.get())),
                     Component.translatable(Compass.name(point.get())));
         }

@@ -126,16 +126,21 @@ ICONS = {
 }
 
 
-def compass(point):
-    """A compass needle pointing to a sixteenth of the circle, north first, clockwise: its north half filled."""
+def direction(point):
+    """
+    The up arrow turned to a sixteenth of the circle, north first, clockwise, as a layer's direction on its chip, and
+    scaled to reach as far across or down as the up arrow does, so a slanted one looks as large.
+    """
     angle = math.radians(point * 22.5)
-    dx, dy = math.sin(angle), -math.cos(angle)
-    tip, tail = (12 + 6.5 * dx, 12 + 6.5 * dy), (12 - 5.5 * dx, 12 - 5.5 * dy)
-    left, right = (12 + 2.5 * dy, 12 - 2.5 * dx), (12 - 2.5 * dy, 12 + 2.5 * dx)
-    return {"circles": [(12, 12, 9)], "fills": [[tip, left, right]], "lines": [[left, tail, right]]}
+    lines = [[(x - 12, y - 12) for x, y in line] for line in ICONS["arrow_up"][1]["lines"]]
+    reach = max(max(abs(x), abs(y)) for line in lines for x, y in line)
+    turned = [[(x * math.cos(angle) - y * math.sin(angle), x * math.sin(angle) + y * math.cos(angle)) for x, y in line]
+              for line in lines]
+    scale = reach / max(max(abs(x), abs(y)) for line in turned for x, y in line)
+    return {"lines": [[(12 + x * scale, 12 + y * scale) for x, y in line] for line in turned]}
 
 
-ICONS.update({f"compass_{point}": (INK, compass(point)) for point in range(16)})
+ICONS.update({f"direction_{point}": (INK, direction(point)) for point in range(16)})
 # Icons that are another drawn mirrored, left to right.
 MIRRORED = {"redo": "undo", "arrow_right": "arrow_left"}
 # How much coarser than the panels an icon's texture is: its 24 unit square is drawn about 8 GUI pixels wide.
