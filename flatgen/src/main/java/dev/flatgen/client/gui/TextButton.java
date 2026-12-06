@@ -1,5 +1,6 @@
 package dev.flatgen.client.gui;
 
+import dev.flatgen.client.gui.rules.ButtonLayout;
 import dev.flatgen.client.gui.rules.Modifiers;
 import dev.flatgen.client.gui.rules.Rect;
 import dev.flatgen.client.gui.rules.WidgetDescription;
@@ -11,16 +12,11 @@ import net.minecraft.network.chat.Component;
 
 /**
  * A button with a label that does something when clicked, sounding as the game's own buttons do, with a picture
- * before the label that says the same to a player who cannot read, the two in the middle of the button together;
+ * before the label that says the same to a player who cannot read, laid out as every button is ({@link ButtonLayout});
  * placed too narrow for its label, it shows the picture alone. It can be unusable for a while, drawn so, with a
  * tooltip saying why.
  */
 public final class TextButton implements Control {
-    /** Space between the button's edge and its picture, and between the picture and the label, in GUI pixels. */
-    private static final int PICTURE_GAP = 3;
-    /** Space at each side of the label, in GUI pixels. */
-    private static final int LABEL_PADDING = 6;
-
     private final Icon icon;
     private final Supplier<Component> label;
     private final Rect bounds;
@@ -48,7 +44,7 @@ public final class TextButton implements Control {
 
     /** How wide a button with a picture is whose label is this wide, in GUI pixels. */
     public static int width(int labelWidth) {
-        return PICTURE_GAP + Icon.SIZE + labelWidth + 2 * LABEL_PADDING;
+        return ButtonLayout.width(labelWidth, 0);
     }
 
     /** How wide a button with this picture, perhaps wider than an icon, is whose label is this wide, in GUI pixels. */
@@ -75,16 +71,15 @@ public final class TextButton implements Control {
         boolean hovered = bounds.contains(mouseX, mouseY);
         canvas.sprite(Look.button(kind, hovered, usable), bounds);
         Component words = label.get();
-        int labelColor = usable ? kind.label() : Look.DISABLED;
-        if (bounds.width() < width(icon, canvas.textWidth(words))) {
+        int wider = icon.width() - Icon.SIZE;
+        ButtonLayout.Parts parts = ButtonLayout.layOut(bounds, canvas.textWidth(words) + wider, 0);
+        if (parts.pictureOnly()) {
             drawPicture(canvas, bounds.x() + (bounds.width() - icon.width()) / 2,
                     bounds.y() + (bounds.height() - Icon.SIZE) / 2, usable);
         } else {
-            int pictureWidth = icon.width();
-            int left = bounds.x() + (bounds.width() - pictureWidth - PICTURE_GAP - canvas.textWidth(words)) / 2;
-            drawPicture(canvas, left, TextStyle.BODY.pictureTop(bounds.y(), bounds.height()), usable);
-            canvas.text(words, left + pictureWidth + PICTURE_GAP, TextStyle.BODY.top(bounds.y(), bounds.height()),
-                    labelColor);
+            drawPicture(canvas, parts.pictureX(), TextStyle.BODY.pictureTop(bounds.y(), bounds.height()), usable);
+            canvas.text(words, parts.wordsX() + wider, TextStyle.BODY.top(bounds.y(), bounds.height()),
+                    usable ? kind.label() : Look.DISABLED);
         }
         List<Component> lines = tooltip.get();
         if (hovered && !lines.isEmpty()) {
