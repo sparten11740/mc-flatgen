@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
 public final class StateChip implements Control {
     /** The space inside its ends, a small picture's side and the space after one, in GUI pixels. */
     private static final int PADDING = 6;
-    private static final int PICTURE = 10;
+    private static final int PICTURE = Icon.SIZE - 2 * Icon.LINE_INSET;
     private static final int GAP = 2;
     private static final Component BETWEEN = Component.literal(" · ");
 

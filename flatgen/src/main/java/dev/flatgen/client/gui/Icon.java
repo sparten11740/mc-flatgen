@@ -115,14 +115,38 @@ public interface Icon {
     /** The size of a mark at a picture's corner, such as the "no" sign or an arrow, in GUI pixels. */
     int MARK = 9;
 
-    /** How far a line drawing sits inside an icon's square, in GUI pixels, so it matches the size of text beside it. */
-    int LINE_INSET = 3;
+    /**
+     * How far a line drawing sits inside an icon's square, in GUI pixels, so that its ink is about as tall as the
+     * capitals of the text beside it (F35).
+     */
+    int LINE_INSET = 4;
+
+    /** How far the picture's visible part sits inside its square, in GUI pixels: a line drawing's inset, else none. */
+    default int inset() {
+        return 0;
+    }
 
     /** One of {@link Look}'s line drawings, by its name, such as {@code undo}, in the middle of an icon's square. */
     static Icon line(String name) {
-        String sprite = Look.icon(name);
-        return (canvas, x, y) -> canvas.sprite(sprite, new Rect(x + LINE_INSET, y + LINE_INSET, SIZE - 2 * LINE_INSET,
-                SIZE - 2 * LINE_INSET));
+        return new Line(Look.icon(name));
+    }
+
+    /**
+     * A line drawing in the middle of an icon's square.
+     *
+     * @param sprite its sprite
+     */
+    record Line(String sprite) implements Icon {
+        @Override
+        public void draw(Canvas canvas, int x, int y) {
+            canvas.sprite(sprite, new Rect(x + LINE_INSET, y + LINE_INSET, SIZE - 2 * LINE_INSET,
+                    SIZE - 2 * LINE_INSET));
+        }
+
+        @Override
+        public int inset() {
+            return LINE_INSET;
+        }
     }
 
     /** One of Flatgen's own pictures, by its name in {@code textures/gui/sprites/icon/}, such as {@code undo}. */
