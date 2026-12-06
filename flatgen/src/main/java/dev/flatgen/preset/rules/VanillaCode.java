@@ -171,7 +171,7 @@ public final class VanillaCode {
         int from = 0;
         for (int index = 0; index < layersPart.length(); index++) {
             char character = layersPart.charAt(index);
-            depth += character == OPEN ? 1 : character == CLOSE ? -1 : 0;
+            depth = Math.max(0, depth + (character == OPEN ? 1 : character == CLOSE ? -1 : 0));
             if (depth == 0 && layersPart.startsWith(LAYER, index)) {
                 pieces.add(layersPart.substring(from, index));
                 from = index + LAYER.length();

@@ -88,6 +88,14 @@ class VanillaCodeTest {
     }
 
     @Test
+    void keepsPartingLayersAfterAStrayClosingBracket() {
+        VanillaCode.Reading reading = VanillaCode.read("minecraft:stone],minecraft:dirt");
+        assertEquals(List.of(new Layer("minecraft:dirt", 1)), reading.layers());
+        assertEquals(List.of(new VanillaCode.Problem(VanillaCode.Kind.UNREADABLE_LAYER, 0, 16, "minecraft:stone]")),
+                reading.problems());
+    }
+
+    @Test
     void saysWhereTheCodeFirstWritesAPropertyItsBlockLacks() {
         String code = "oak_stairs[facing=up],oak_stairs[facing=up]";
         MissingIds missing = new MissingIds(List.of(), List.of(MissingIds.property("minecraft:oak_stairs", "facing",
