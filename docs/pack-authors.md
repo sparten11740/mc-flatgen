@@ -38,7 +38,7 @@ resources do.
 
 | Key | Default | What it is |
 |---|---|---|
-| `layers` | none | The layers from the bottom up, each a block id and how many blocks deep. Together no taller than the world (384 blocks in the overworld). |
+| `layers` | none | The layers from the bottom up, each a block id, how many blocks deep and optional block states as `properties`, such as `{ "facing": "east" }`. Together no taller than the world (384 blocks in the overworld). |
 | `name` | empty | The name on its card: a translation key from the pack's language files, or else the name itself. |
 | `icon` | its top layer's block | The item its card shows, by id. |
 | `biome` | `minecraft:plains` | The biome of the whole world. |
