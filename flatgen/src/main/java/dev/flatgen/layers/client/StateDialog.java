@@ -128,7 +128,8 @@ final class StateDialog {
         return editor.shown().layers().get(index);
     }
 
-    private static BlockProperties properties(String block) {
+    /** The block's properties, kept for as long as the game runs. */
+    static BlockProperties properties(String block) {
         return PROPERTIES.computeIfAbsent(block, BlockStates::properties);
     }
 

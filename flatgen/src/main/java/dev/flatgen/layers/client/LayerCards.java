@@ -24,6 +24,7 @@ import dev.flatgen.mc.Biomes;
 import dev.flatgen.mc.BlockStates;
 import dev.flatgen.mc.Names;
 import dev.flatgen.preset.rules.Layer;
+import dev.flatgen.states.rules.Offered;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -235,7 +236,10 @@ final class LayerCards {
                         why.get().stream()).toList()).onFocus(() -> editor.select(index));
     }
 
-    /** The layer's block, filling the tile, with how many blocks thick the layer is on a pill at its corner. */
+    /**
+     * The layer's block, filling the tile, drawn as it stands where it has a state or is half of a two-block plant,
+     * with how many blocks thick the layer is on a pill at its corner.
+     */
     private static Icon blockPicture(EditorContext editor, int index) {
         return (canvas, x, y) -> drawBlock(canvas, editor, index, x + (Icon.SIZE - PICTURE) / 2,
                 y + (Icon.SIZE - PICTURE) / 2);
@@ -247,7 +251,7 @@ final class LayerCards {
         }
         Rect picture = new Rect(x, y, PICTURE, PICTURE);
         Layer layer = editor.shown().layers().get(index);
-        if (layer.hasState()) {
+        if (layer.hasState() || Offered.isTwoBlock(StateDialog.properties(layer.block()))) {
             canvas.blockPicture(layer.block(), layer.state(),
                     Biomes.waterColor(editor.shown().biome(), editor.registries()), picture);
         } else {
