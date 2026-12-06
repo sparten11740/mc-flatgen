@@ -1,10 +1,12 @@
 package dev.flatgen.states.rules;
 
 import dev.flatgen.preset.rules.Dimension;
+import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.preset.rules.Stack;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * A preset as a world's superflat settings keep it once the world's data pack holds its stated layers (F34), and the
@@ -13,6 +15,18 @@ import java.util.Optional;
  */
 public final class StatedPresets {
     private StatedPresets() {
+    }
+
+    /** The preset with each layer's state as its block keeps it: values the block lacks or has by default left out. */
+    public static Preset kept(Preset preset, Function<String, BlockProperties> properties) {
+        Preset kept = preset;
+        for (Dimension dimension : Dimension.values()) {
+            kept = kept.withStack(dimension, preset.stack(dimension).map(stack -> new Stack(stack.layers().stream()
+                    .map(layer -> new Layer(layer.block(), layer.height(),
+                            properties.apply(layer.block()).kept(layer.state())))
+                    .toList(), stack.biome())));
+        }
+        return kept;
     }
 
     /** The preset as the world keeps it. */

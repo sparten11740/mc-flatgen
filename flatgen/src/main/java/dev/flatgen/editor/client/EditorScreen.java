@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
@@ -339,15 +340,24 @@ public final class EditorScreen extends FlatgenScreen {
 
     /** Applies the preset; when the game takes the world's data packs again for it, it shows the parent itself. */
     private void done() {
-        if (!StatedWorlds.apply(parent, history.current().preset(), context.worldgenLoadContext(), worldOptions)) {
-            onClose();
-        }
+        apply(screen -> {
+        });
     }
 
     /** Applies the preset as Done does, then creates the world once it keeps it (F36). */
     private void createWorld() {
-        done();
-        StatedWorlds.whenSettled(parent, () -> WorldCreation.create(parent));
+        apply(WorldCreation::create);
+    }
+
+    /**
+     * Applies the preset to the world, closing the editor unless the game shows the Create World screen itself, then
+     * does {@code then} once the world keeps it.
+     */
+    private void apply(Consumer<CreateWorldScreen> then) {
+        if (!StatedWorlds.apply(parent, history.current().preset(), context.worldgenLoadContext(), worldOptions,
+                then)) {
+            onClose();
+        }
     }
 
     /** Opens the game's own editor on the layers as Flatgen has them now; its Cancel leaves the world as it was. */

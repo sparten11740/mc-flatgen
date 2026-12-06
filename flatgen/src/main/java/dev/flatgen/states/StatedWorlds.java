@@ -3,6 +3,7 @@ package dev.flatgen.states;
 import dev.flatgen.Flatgen;
 import dev.flatgen.mc.ClientTasks;
 import dev.flatgen.mc.DataPacks;
+import dev.flatgen.mc.BlockStates;
 import dev.flatgen.mc.FlatSettings;
 import dev.flatgen.mc.Screens;
 import dev.flatgen.mc.StateBiomes;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
@@ -39,8 +41,10 @@ public final class StatedWorlds {
     private static final Map<CreateWorldScreen, Applied> WAITING = new WeakHashMap<>();
     /** Each screen's preset whose stated layers the world keeps with Flatgen's pack. */
     private static final Map<CreateWorldScreen, Applied> KEPT = new WeakHashMap<>();
-    /** What to do on each screen once its waiting preset is applied, as creating the world (F36). */
-    private static final Map<CreateWorldScreen, Runnable> SETTLED = new WeakHashMap<>();
+    /** What to do on each screen once the world keeps the preset last applied, as creating the world (F36). */
+    private static final Map<CreateWorldScreen, Consumer<CreateWorldScreen>> SETTLED = new WeakHashMap<>();
+    /** The screens taking Flatgen's pack out, until the world's data packs come back without it. */
+    private static final Set<CreateWorldScreen> REMOVING = Collections.newSetFromMap(new WeakHashMap<>());
     /** The screens listened to, each once. */
     private static final Set<CreateWorldScreen> FOLLOWED = Collections.newSetFromMap(new WeakHashMap<>());
     private static final String LEFT_OUT = "The game did not take Flatgen's data pack of stated layers, so their "
@@ -70,13 +74,30 @@ public final class StatedWorlds {
      */
     public static boolean apply(CreateWorldScreen screen, Preset preset, HolderLookup.Provider registries,
             List<WorldOption> installed) {
+        return apply(screen, preset, registries, installed, settled -> {
+        });
+    }
+
+    /**
+     * As {@link #apply(CreateWorldScreen, Preset, HolderLookup.Provider, List)}, then does {@code then} on the screen
+     * once the world keeps the preset: after the screen's listeners have been told, or, while the game takes Flatgen's
+     * data pack, once it has; never when the game refuses or cannot be given the pack. Values a layer's block has by
+     * default count as none, so they need no pack.
+     */
+    public static boolean apply(CreateWorldScreen screen, Preset given, HolderLookup.Provider registries,
+            List<WorldOption> installed, Consumer<CreateWorldScreen> then) {
         forget(screen);
+        SETTLED.put(screen, then);
+        Preset preset = StatedPresets.kept(given, BlockStates::properties);
         PresetAtDone.apply(screen, preset, registries, installed);
         WorldCreationContext context = WorldCreation.context(screen);
         if (!preset.hasStates()) {
             Applied plain = new Applied(Optional.empty(), preset, installed);
-            return !isIn(context, plain) && await(screen, plain,
-                    () -> WorldPack.remove(screen, () -> failed(screen, KEPT_IN)));
+            if (isIn(context, plain)) {
+                settle(screen);
+                return false;
+            }
+            return await(screen, plain, () -> removePack(screen));
         }
         StatePack.Folder pack = StatePack.of(DataPacks.packFormats(), StateBiomes.parts(preset, registries));
         Applied applied = new Applied(Optional.of(pack.id()), preset, installed);
@@ -95,7 +116,7 @@ public final class StatedWorlds {
         PresetAtDone.withdraw(screen, installed);
         forget(screen);
         if (WorldPack.in(WorldCreation.context(screen)).isPresent()) {
-            WorldPack.remove(screen, () -> failed(screen, KEPT_IN));
+            removePack(screen);
         }
     }
 
@@ -125,17 +146,24 @@ public final class StatedWorlds {
         return StatedPresets.restored(world, readBacks);
     }
 
+    /** Does what waits for the world to keep the preset, after the screen's listeners have been told. */
+    private static void settle(CreateWorldScreen screen) {
+        Optional.ofNullable(SETTLED.remove(screen)).ifPresent(action -> ClientTasks.later(() -> action.accept(screen)));
+    }
+
     /**
-     * Does this once the world on the screen keeps the preset last applied: as soon as the screen's listeners have been
-     * told, or, while the game takes Flatgen's data pack, once it has and the preset is applied; not when the game
-     * refuses the pack, the Create World screen then showing as it is.
+     * Takes Flatgen's pack out of the world's data packs, once while a removal is under way, as leaving Superflat and
+     * the world leaving its copies may both ask in the same change.
      */
-    public static void whenSettled(CreateWorldScreen screen, Runnable action) {
-        if (WAITING.containsKey(screen)) {
-            SETTLED.put(screen, action);
-        } else {
-            ClientTasks.later(action);
+    private static void removePack(CreateWorldScreen screen) {
+        if (REMOVING.add(screen)) {
+            WorldPack.remove(screen, () -> removalFailed(screen));
         }
+    }
+
+    private static void removalFailed(CreateWorldScreen screen) {
+        REMOVING.remove(screen);
+        failed(screen, KEPT_IN);
     }
 
     /** Waits for the screen's data packs, which this starts the game taking again. */
@@ -168,11 +196,13 @@ public final class StatedWorlds {
     /**
      * Applies the waiting preset once the world's data packs are as it needs, and a kept one with its blocks as they
      * are by default once Flatgen's pack is gone, as the world then has no copy of the biome; takes the pack out once
-     * the world, still superflat, no longer stands on its copies, as after the game's editor (leaving Superflat takes
-     * it out through {@link #withdraw}, which a second reload would race). Each after the screen's listeners have been
+     * the world no longer stands on its copies, as after the game's editor. Each after the screen's listeners have been
      * told, as applying may add one.
      */
     private static void follow(CreateWorldScreen screen, WorldCreationContext context) {
+        if (WorldPack.in(context).isEmpty()) {
+            REMOVING.remove(screen);
+        }
         Applied waiting = WAITING.get(screen);
         if (waiting != null && isIn(context, waiting)) {
             WAITING.remove(screen);
@@ -183,9 +213,9 @@ public final class StatedWorlds {
         if (kept != null && !isIn(context, kept)) {
             KEPT.remove(screen);
             ClientTasks.later(() -> packGone(screen, kept));
-        } else if (kept != null && WorldCreation.isFlat(context) && !onCopies(context)) {
+        } else if (kept != null && !onCopies(context)) {
             KEPT.remove(screen);
-            ClientTasks.later(() -> WorldPack.remove(screen, () -> failed(screen, KEPT_IN)));
+            ClientTasks.later(() -> removePack(screen));
         }
     }
 
@@ -212,7 +242,7 @@ public final class StatedWorlds {
         if (applied.pack().isPresent()) {
             KEPT.put(screen, applied);
         }
-        Optional.ofNullable(SETTLED.remove(screen)).ifPresent(ClientTasks::later);
+        settle(screen);
     }
 
     private static boolean isIn(WorldCreationContext context, Applied applied) {

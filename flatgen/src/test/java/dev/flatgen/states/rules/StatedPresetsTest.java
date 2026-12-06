@@ -56,4 +56,12 @@ class StatedPresetsTest {
         assertEquals("minecraft:plains", restored.biome());
         assertEquals(world.layers(), restored.layers());
     }
+
+    @Test
+    void keepsOnlyTheValuesABlockHasOtherThanByDefault() {
+        Preset given = TestPresets.TALL_FLAT.withLayers(List.of(new Layer("minecraft:oak_stairs", 1,
+                Map.of("facing", "north", "half", "top"))));
+        assertEquals(List.of(new Layer("minecraft:oak_stairs", 1, Map.of("half", "top"))),
+                StatedPresets.kept(given, block -> TestBlocks.STAIRS).layers());
+    }
 }
