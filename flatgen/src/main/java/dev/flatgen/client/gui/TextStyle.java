@@ -8,24 +8,30 @@ package dev.flatgen.client.gui;
  */
 public enum TextStyle {
     /** Most text: labels, names, values. */
-    BODY("body", 9, 1),
+    BODY("body", 9, 7),
     /** Text that stands out within a line: a chosen tab, a card's name. */
-    STRONG("strong", 9, 1),
+    STRONG("strong", 9, 7),
     /** A screen's or a section's heading. */
-    TITLE("title", 13, 3);
+    TITLE("title", 13, 10);
 
     /** The most window pixels per GUI pixel the fonts are defined for; beyond, the sharpest is drawn larger. */
     public static final int SHARPEST = 6;
+    /** How far below the top a line is drawn from its baseline is, in GUI pixels, as the game places every glyph. */
+    private static final float BASELINE = 7;
+    /** How tall Inter's capitals are, as a share of its size. */
+    private static final float CAP_HEIGHT = 0.727F;
 
     private final String name;
     private final int lineHeight;
-    /** How far below a line's centred top the text is drawn, in GUI pixels, so its letters sit in the middle. */
-    private final int drop;
+    private final int size;
+    /** How far below the top a line is drawn from the middle of its capitals is, in GUI pixels. */
+    private final float capitalsMiddle;
 
-    TextStyle(String name, int lineHeight, int drop) {
+    TextStyle(String name, int lineHeight, int size) {
         this.name = name;
         this.lineHeight = lineHeight;
-        this.drop = drop;
+        this.size = size;
+        this.capitalsMiddle = BASELINE - CAP_HEIGHT * size / 2;
     }
 
     /** The font that draws this text at this many window pixels per GUI pixel. */
@@ -33,18 +39,31 @@ public enum TextStyle {
         return "flatgen:" + name + "_" + Math.min(Math.max(pixelsPerUnit, 1), SHARPEST);
     }
 
-    /** Where to draw a line of it so its letters sit in the middle of a row this tall from this top. */
+    /**
+     * Where to draw a line of it so the middle of its capitals is level with the middle of a row this tall from this
+     * top, to the nearest GUI pixel (F35).
+     */
     public int top(int rowTop, int rowHeight) {
-        return rowTop + (rowHeight - lineHeight) / 2 + drop;
+        return rowTop + Math.round(rowHeight / 2F - capitalsMiddle);
     }
 
     /**
-     * Where to draw a picture beside a line of it in a row this tall from this top, so that the picture's middle is
-     * level with the middle of the letters, half a line below the line's top: each centred on its own, the two round
-     * apart on a row of odd height. A picture without words sits there too, so a row of buttons lines up.
+     * Where to draw a picture beside a line of it in a row this tall from this top: in the middle of the row, as the
+     * letters' capitals are, each to the nearest GUI pixel. A picture without words sits there too, so a row of buttons
+     * lines up.
      */
     public int pictureTop(int rowTop, int rowHeight) {
-        return top(rowTop, rowHeight) + lineHeight / 2 - Icon.SIZE / 2;
+        return rowTop + (rowHeight - Icon.SIZE) / 2;
+    }
+
+    /** The font's size, as {@code tools/modern_look.py} defines it, in GUI pixels. */
+    int size() {
+        return size;
+    }
+
+    /** The name of its font definitions, as {@code body}. */
+    String fontName() {
+        return name;
     }
 
     /** How tall a line of it is, in GUI pixels. */
