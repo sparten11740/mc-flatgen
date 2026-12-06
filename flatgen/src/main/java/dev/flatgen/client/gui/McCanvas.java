@@ -5,6 +5,7 @@ package dev.flatgen.client.gui;
 *///?}
 import dev.flatgen.client.gui.rules.LayoutScale;
 import dev.flatgen.client.gui.rules.Rect;
+import dev.flatgen.client.gui.rules.TooltipPlace;
 import dev.flatgen.mc.BlockSides;
 import dev.flatgen.mc.Items;
 //? if <1.21.11 {
@@ -39,8 +40,6 @@ final class McCanvas implements Canvas {
     private static final int DIM = 0xA01B1D21;
     /** How far right of and above the mouse a tooltip is drawn, in GUI pixels. */
     private static final int TOOLTIP_OFFSET = 8;
-    /** Space between a tooltip and what it is shown below, or the screen's edge, in GUI pixels. */
-    private static final int TOOLTIP_GAP = 4;
     /** Space inside a tooltip's box around its words, in GUI pixels. */
     private static final int TOOLTIP_PADDING = 4;
     /** How far toward the player a tooltip is lifted, over everything else (to 1.21.1). */
@@ -58,6 +57,8 @@ final class McCanvas implements Canvas {
     /** Whether the hand was asked for as the mouse's pointer this frame, which the frame's end shows (to 1.21.1). */
     private boolean handShown;
     private List<Component> tooltip = List.of();
+    /** The control the tooltip tells about, which it keeps clear of; none for one by the mouse. */
+    private Optional<Rect> tooltipControl = Optional.empty();
     private int tooltipX;
     private int tooltipY;
 
@@ -298,13 +299,13 @@ final class McCanvas implements Canvas {
     @Override
     public void tooltipBelow(List<Component> lines, Rect area) {
         tooltip = List.copyOf(lines);
-        tooltipX = area.x() + TOOLTIP_GAP;
-        tooltipY = area.bottom() + 2 * TOOLTIP_GAP;
+        tooltipControl = Optional.of(area);
     }
 
     @Override
     public void tooltip(List<Component> lines, int x, int y) {
         tooltip = List.copyOf(lines);
+        tooltipControl = Optional.empty();
         tooltipX = x + TOOLTIP_OFFSET;
         tooltipY = y - TOOLTIP_OFFSET;
     }
@@ -320,9 +321,12 @@ final class McCanvas implements Canvas {
         if (tooltip.isEmpty()) {
             return;
         }
-        int width = tooltip.stream().mapToInt(line -> textWidth(line, TextStyle.BODY)).max().orElse(0);
-        int height = tooltip.size() * TextStyle.BODY.lineHeight();
-        Rect box = inScreen(new Rect(tooltipX, tooltipY, width + 2 * TOOLTIP_PADDING, height + 2 * TOOLTIP_PADDING));
+        int width = tooltip.stream().mapToInt(line -> textWidth(line, TextStyle.BODY)).max().orElse(0)
+                + 2 * TOOLTIP_PADDING;
+        int height = tooltip.size() * TextStyle.BODY.lineHeight() + 2 * TOOLTIP_PADDING;
+        Rect box = tooltipControl.map(control -> TooltipPlace.byControl(control, width, height, scale.width(),
+                scale.height())).orElseGet(() -> TooltipPlace.inScreen(new Rect(tooltipX, tooltipY, width, height),
+                        scale.width(), scale.height()));
         //? if >=1.21.11 {
         /*graphics.nextStratum();
         drawTooltip(box);
@@ -340,12 +344,5 @@ final class McCanvas implements Canvas {
             text(tooltip.get(line), box.x() + TOOLTIP_PADDING, box.y() + TOOLTIP_PADDING + 1
                     + line * TextStyle.BODY.lineHeight(), line == 0 ? Look.TEXT : Look.MUTED, TextStyle.BODY);
         }
-    }
-
-    /** Where a tooltip's box goes so it stays inside the screen: where it wants to be, moved in from the edges. */
-    private Rect inScreen(Rect box) {
-        int left = Math.max(TOOLTIP_GAP, Math.min(box.x(), scale.width() - box.width() - TOOLTIP_GAP));
-        int top = Math.max(TOOLTIP_GAP, Math.min(box.y(), scale.height() - box.height() - TOOLTIP_GAP));
-        return new Rect(left, top, box.width(), box.height());
     }
 }
