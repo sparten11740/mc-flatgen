@@ -24,7 +24,8 @@ stonecutter parameters {
     rename("1.21.11", "ResourceLocation ", "Identifier ")
     rename("1.21.11", "ResourceLocation.", "Identifier.")
     rename("1.21.11", "ResourceLocation,", "Identifier,")
-    // A registry key's id: Flatgen's code calls only ResourceKey's location().
+    // A registry key's id: Flatgen's code calls only ResourceKey's location(), and writes a tag's TagKey::location,
+    // which keeps its name, so that this rule leaves it alone.
     rename("1.21.11", ".location()", ".identifier()")
     rename("1.21.11", "world.level.GameRules;", "world.level.gamerules.GameRules;")
     rename("1.21.11", "import net.minecraft.Util;", "import net.minecraft.util.Util;")

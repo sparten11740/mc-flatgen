@@ -54,6 +54,7 @@ public final class FlatgenTests {
         tests.putAll(WorldTypeGameTests.tests());
         tests.putAll(ExportGameTests.tests());
         tests.putAll(DimensionGameTests.tests());
+        tests.putAll(StateGameTests.tests());
         return tests;
     }
 
