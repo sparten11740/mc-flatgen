@@ -12,8 +12,8 @@ The work itself is in `docs/backlog/`, one file per feature; this file is what h
 3. **Remember how the player likes it:** presets, favourites, a default applied on choosing Superflat, recents.
 4. **Very good usability:** edit layers where they are drawn, undo everything, keyboard throughout.
 5. **Usable without reading:** a picture for every control and fact.
-6. **Worlds stay vanilla:** Flatgen only ever produces Minecraft's own flat generator settings and game rules, so a
-   world opens without Flatgen.
+6. **Worlds stay vanilla:** Flatgen only ever produces Minecraft's own flat generator settings and game rules, and for
+   layers with block states a data pack inside the world (F34), so a world opens without Flatgen.
 7. **Many versions from one tree:** v1 1.21.1 (NeoForge, Fabric), v2 26.1 (NeoForge, Fabric), then 1.20.1 (Forge,
    Fabric) and 1.21.11, 26.2, 26.3 (NeoForge, Fabric), as Blockpilot builds them, and v5 26.4 (NeoForge, Fabric).
 
@@ -30,7 +30,9 @@ Default, Amplified or other noise world types.
    editors by world type before the world types mods add are known.
 3. **The Create World screen and its World tab are never changed.** Create Aeronautics hooks into the World tab's
    constructor and into world creation; replacing or re-laying out either would break it. Flatgen only adds listeners
-   through public methods (F12) and its own screens.
+   through public methods (F12) and its own screens. The one exception (F34): access wideners and transformers open
+   the screen's private data-pack folder, pack repository and reload, so a world's data pack comes in the way the Data
+   Packs button brings one; nothing on the screen changes.
 4. **Client mod.** Flatgen works on the client only and servers never need it, yet both jars load harmlessly on one,
    so a modpack can ship them everywhere: Fabric's entrypoint and mixin are client-only, NeoForge builds the mod on the
    client only, Forge (1.20.1) builds it everywhere but wires it only on a client, and neither side asks the other for
