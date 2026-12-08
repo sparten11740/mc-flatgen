@@ -8,8 +8,6 @@ import dev.flatgen.states.rules.BlockProperties;
 import dev.flatgen.states.rules.Offered;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 
 /**
  * The edits of the layer stack, each on the selected layer, each keeping the stack within the world: a change that
@@ -62,10 +60,9 @@ public final class LayerEdits {
                 return state;
             }
             Layer layer = state.layers().get(state.selected());
-            Map<String, String> next = new TreeMap<>(layer.state());
-            next.put(property, value);
             List<Layer> layers = new ArrayList<>(state.layers());
-            layers.set(state.selected(), new Layer(layer.block(), layer.height(), properties.kept(next)));
+            layers.set(state.selected(), new Layer(layer.block(), layer.height(),
+                    properties.with(layer.state(), property, value)));
             return state.withLayers(layers, state.selected());
         }
     }

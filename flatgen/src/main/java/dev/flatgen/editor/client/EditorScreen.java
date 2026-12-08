@@ -30,6 +30,8 @@ import dev.flatgen.editor.rules.History;
 import dev.flatgen.editor.rules.World;
 import dev.flatgen.facts.client.FactMarkers;
 import dev.flatgen.layers.client.ColumnWidget;
+import dev.flatgen.layers.client.LayerHolds;
+import dev.flatgen.mc.BlockUpdates;
 import dev.flatgen.mc.FlatSettings;
 import dev.flatgen.mc.Screens;
 import dev.flatgen.mc.WorldCreation;
@@ -104,6 +106,7 @@ public final class EditorScreen extends FlatgenScreen {
         super(Component.translatable("flatgen.editor.title"));
         this.parent = parent;
         this.context = context;
+        BlockUpdates.forget();
         for (Dimension dimension : Dimension.values()) {
             DimensionType type = WorldCreation.dimensionType(context, dimension);
             worlds.put(dimension, new World(type.minY(), type.height()));
@@ -317,7 +320,8 @@ public final class EditorScreen extends FlatgenScreen {
     private Layout layoutKey() {
         EditorState current = history.current();
         return new Layout(current.edited(), current.stack().isPresent(),
-                current.layers().stream().map(layer -> layer.block() + layer.state()).toList(), shownPanels());
+                current.layers().stream().map(layer -> layer.block() + layer.state()).toList(),
+                LayerHolds.unsteady(current.layers()), shownPanels());
     }
 
     /**
@@ -370,10 +374,11 @@ public final class EditorScreen extends FlatgenScreen {
 
     /**
      * What decides the editor's widgets: the edited dimension, whose panels name it, whether it has a stack, which
-     * decides the column, its layers' blocks and states, each a card whose state chip fits them (F34), and the panels
-     * that show.
+     * decides the column, its layers' blocks and states, each a card whose state chip fits them (F34), which layers
+     * wear the sign of one the game undoes (F37), and the panels that show.
      */
-    private record Layout(Dimension edited, boolean stack, List<String> layers, List<EditorPanel> panels) {
+    private record Layout(Dimension edited, boolean stack, List<String> layers, List<Boolean> unsteady,
+            List<EditorPanel> panels) {
     }
 
     /** What the column and the panels see of the editor: its history, with a dragged change shown until let go. */

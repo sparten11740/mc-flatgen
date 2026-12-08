@@ -19,23 +19,26 @@ import dev.flatgen.mc.BlockSides;
 import dev.flatgen.mc.BlockStates;
 import dev.flatgen.mc.Names;
 import dev.flatgen.preset.rules.Layer;
-import dev.flatgen.states.rules.BlockProperties;
 import dev.flatgen.states.rules.Compass;
 import dev.flatgen.states.rules.Offered;
+import dev.flatgen.states.rules.Unsteady;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 
 /**
  * A layer's state on its card (F34): the chip beside the layer's thickness says the state in small pictures and words,
  * and opens a dialog offering each property's values as pictures of the block in that state, Advanced adding the rest
- * under the game's own names, and a way back to the block as it comes.
+ * under the game's own names, and a way back to the block as it comes. A value the game would undo wears an amber dot,
+ * its row a line saying why (F37).
  */
 final class StateDialog {
     /** The dialog's width, room for six pictures in a row, its rows' labels' width, and the space between its parts. */
@@ -47,8 +50,14 @@ final class StateDialog {
     private static final int HEADER = 22;
     private static final int CLOSE = 18;
     private static final int FOOTER = 18;
-    /** The properties of the blocks asked for, kept: a block's are the same for as long as the game runs. */
-    private static final Map<String, BlockProperties> PROPERTIES = new HashMap<>();
+    /**
+     * The amber dot on a value the game would undo, its inset from a picture's corner, how far out of a word's corner
+     * it stands so as to leave the word clear, and the gap above the line saying why.
+     */
+    private static final int DOT = 6;
+    private static final int DOT_INSET = 3;
+    private static final int DOT_OUT = 2;
+    private static final int NOTE_GAP = 2;
 
     private StateDialog() {
     }
@@ -74,7 +83,8 @@ final class StateDialog {
     private static void open(EditorContext editor, int index) {
         editor.select(index);
         Component title = Component.translatable("flatgen.state.title", Names.block(layer(editor, index).block()));
-        editor.open(new DialogScreen(title, editor.screen(), WIDTH, new Content(editor, index, new HashMap<>())));
+        editor.open(new DialogScreen(title, editor.screen(), WIDTH, new Content(editor, index, new HashMap<>(),
+                new HashMap<>())));
     }
 
     /** What the chip says: the parts of {@link Offered#chip}, an arrow before a direction, a drop before water. */
@@ -83,7 +93,7 @@ final class StateDialog {
             return List.of();
         }
         Layer layer = layer(editor, index);
-        return Offered.chip(properties(layer.block()), layer.state(), editor.advanced()).stream()
+        return Offered.chip(BlockStates.properties(layer.block()), layer.state(), editor.advanced()).stream()
                 .map(StateDialog::part).toList();
     }
 
@@ -126,17 +136,17 @@ final class StateDialog {
         return editor.shown().layers().get(index);
     }
 
-    /** The block's properties, kept for as long as the game runs. */
-    static BlockProperties properties(String block) {
-        return PROPERTIES.computeIfAbsent(block, BlockStates::properties);
+    /** Which of a row's values won't hold is kept by the row and the layers it was worked out for. */
+    private record Marks(String row, List<Layer> layers) {
     }
 
     /**
      * The dialog's parts: its header, the block in its state with its name and what the dialog is for; a row for
-     * each property, its values as choices that wrap; and the way back to the block as it comes.
+     * each property, its values as choices that wrap, under them why the marked ones won't hold; and the way back to
+     * the block as it comes. Which rows are pictured is kept, as is which values won't hold, by the row and layers.
      */
-    private record Content(EditorContext editor, int index, Map<String, Boolean> pictured)
-            implements DialogScreen.Content {
+    private record Content(EditorContext editor, int index, Map<String, Boolean> pictured,
+            Map<Marks, Map<String, Unsteady.Mark>> marks) implements DialogScreen.Content {
         @Override
         public int height(int width) {
             int rows = 0;
@@ -181,7 +191,10 @@ final class StateDialog {
                             () -> List.of(Component.translatable("flatgen.state.close"))));
         }
 
-        /** A row: its label, then its values as choices, wrapping to further lines where they run past the row. */
+        /**
+         * A row: its label, then its values as choices, wrapping to further lines where they run past the row, each
+         * marked where it won't hold, and under them why.
+         */
         private List<Widget> row(Offered.Row row, Rect area) {
             Component label = text(Offered.label(row));
             List<Widget> widgets = new ArrayList<>();
@@ -197,19 +210,58 @@ final class StateDialog {
                     x = left;
                     y += choiceHeight(row) + GAP;
                 }
-                widgets.add(choice(row, value, label, new Rect(x, y, width, choiceHeight(row))));
+                Rect place = new Rect(x, y, width, choiceHeight(row));
+                widgets.add(choice(row, value, label, place));
+                Rect dot = pictured(row) ? new Rect(place.right() - DOT_INSET - DOT, place.y() + DOT_INSET, DOT, DOT)
+                        : new Rect(place.right() + DOT_OUT - DOT, place.y() - DOT_OUT, DOT, DOT);
+                widgets.add((canvas, mouseX, mouseY) -> drawDot(canvas, row, value, dot));
                 x += width + GAP;
             }
+            Rect note = new Rect(left, y + choiceHeight(row) + NOTE_GAP, area.right() - left,
+                    TextStyle.BODY.lineHeight());
+            widgets.add((canvas, mouseX, mouseY) -> drawNote(canvas, row, note));
             return widgets;
+        }
+
+        private void drawDot(Canvas canvas, Offered.Row row, String value, Rect dot) {
+            if (unsteady(row).containsKey(value)) {
+                canvas.sprite(Look.WARNING_DOT, dot);
+            }
+        }
+
+        /** Why the row's marked values won't hold, as the first of them says. */
+        private void drawNote(Canvas canvas, Offered.Row row, Rect note) {
+            unsteady(row).values().stream().findFirst().ifPresent(mark -> canvas.text(canvas.fitted(words(mark, row),
+                    note.width(), TextStyle.BODY), note.x(), note.y(), Look.WARNING_TEXT));
+        }
+
+        private Component words(Unsteady.Mark mark, Offered.Row row) {
+            return LayerHolds.rowWords(mark, row, editor.shown().layers(), index);
+        }
+
+        /** The row's values that won't hold, with why: none where none of them would (F37). */
+        private Map<String, Unsteady.Mark> unsteady(Offered.Row row) {
+            List<Layer> layers = editor.shown().layers();
+            return marks.computeIfAbsent(new Marks(row.name(), layers), key -> marked(row, layers));
+        }
+
+        private Map<String, Unsteady.Mark> marked(Offered.Row row, List<Layer> layers) {
+            Map<String, Unsteady.Around> byValue = new LinkedHashMap<>();
+            for (String value : row.values()) {
+                byValue.put(value, LayerHolds.around(layers, index, row.name(), value));
+            }
+            return Unsteady.marked(byValue);
         }
 
         private Widget choice(Offered.Row row, String value, Component label, Rect place) {
             Component word = text(Offered.value(row, value));
-            Runnable choose = () -> act(new LayerEdits.SetState(row.name(), value, properties(layer().block())));
-            BooleanSupplier chosen = () -> value.equals(properties(layer().block())
+            Runnable choose = () -> act(new LayerEdits.SetState(row.name(), value,
+                    BlockStates.properties(layer().block())));
+            BooleanSupplier chosen = () -> value.equals(BlockStates.properties(layer().block())
                     .whole(layer().state()).get(row.name()));
-            Supplier<List<Component>> tip = () -> List.of(Component.empty().append(label)
-                    .append(": ").append(word));
+            Supplier<List<Component>> tip = () -> Stream.concat(Stream.of(Component.empty().append(label)
+                    .append(": ").append(word)), Optional.ofNullable(unsteady(row).get(value))
+                    .map(mark -> words(mark, row)).stream()).toList();
             if (!pictured(row)) {
                 return PictureChoice.word(word, place, chosen, choose, tip);
             }
@@ -219,7 +271,8 @@ final class StateDialog {
 
         private void drawBlock(Canvas canvas, Map<String, String> state, Rect area) {
             Layer layer = layer();
-            canvas.blockPicture(layer.block(), properties(layer.block()).whole(state), Biomes.DEFAULT_WATER, area);
+            canvas.blockPicture(layer.block(), BlockStates.properties(layer.block()).whole(state), Biomes.DEFAULT_WATER,
+                    area);
         }
 
         /** The layer's state with one property set so. */
@@ -241,7 +294,8 @@ final class StateDialog {
                 }
                 x += choice + GAP;
             }
-            return lines * choiceHeight(row) + (lines - 1) * GAP;
+            int note = unsteady(row).isEmpty() ? 0 : NOTE_GAP + TextStyle.BODY.lineHeight();
+            return lines * choiceHeight(row) + (lines - 1) * GAP + note;
         }
 
         private int choiceWidth(Offered.Row row, String value) {
@@ -261,7 +315,7 @@ final class StateDialog {
         }
 
         private List<Offered.Row> rows() {
-            return Offered.rows(properties(layer().block()), editor.advanced());
+            return Offered.rows(BlockStates.properties(layer().block()), editor.advanced());
         }
 
         private Layer layer() {

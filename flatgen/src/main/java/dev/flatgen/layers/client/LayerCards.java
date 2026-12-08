@@ -2,6 +2,7 @@ package dev.flatgen.layers.client;
 
 import dev.flatgen.blocks.client.BlockChoice;
 import dev.flatgen.blocks.client.BlockMarks;
+import dev.flatgen.client.gui.Badge;
 import dev.flatgen.client.gui.Canvas;
 import dev.flatgen.client.gui.Caption;
 import dev.flatgen.client.gui.GhostRow;
@@ -22,6 +23,7 @@ import dev.flatgen.editor.rules.Edit;
 import dev.flatgen.layers.rules.LayerEdits;
 import dev.flatgen.mc.Biomes;
 import dev.flatgen.mc.BlockStates;
+import dev.flatgen.mc.BlockUpdates;
 import dev.flatgen.mc.Names;
 import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.states.rules.Offered;
@@ -145,8 +147,8 @@ final class LayerCards {
 
     /**
      * One layer's card: its background, which selects it and drags it where no control is, and its controls, in the
-     * order they stand from the left, which the keyboard follows: the block, its state's chip where its block has one
-     * (F34), the thickness, Copy in Advanced, Remove.
+     * order they stand from the left, which the keyboard follows: the block, the sign of a layer the game undoes (F37),
+     * its state's chip where its block has one (F34), the thickness, Copy in Advanced, Remove.
      */
     private static List<Widget> card(EditorContext editor, int index, Rect card, ListSlots slots, Drag drag) {
         int middle = card.y() + (card.height() - BUTTON) / 2;
@@ -156,26 +158,40 @@ final class LayerCards {
         int stepperRight = copy.orElse(remove).x() - SPACING;
         int stepperLeft = stepperRight - 2 * BUTTON - (editor.advanced() ? FIELD : 0);
         Rect tile = tile(card);
+        boolean unsteady = BlockUpdates.reason(editor.shown().layers(), index).isPresent();
+        int signRoom = unsteady ? BUTTON + SPACING : 0;
         int chipWidth = StateDialog.chipWidth(editor, index,
-                stepperLeft - SPACING - (tile.right() + 2 * SPACING + SHORTEST_NAME + SPACING));
+                stepperLeft - SPACING - signRoom - (tile.right() + 2 * SPACING + SHORTEST_NAME + SPACING));
         Optional<Rect> chip = chipWidth == 0 ? Optional.empty()
                 : Optional.of(new Rect(stepperLeft - SPACING - chipWidth, middle, chipWidth, BUTTON));
+        int signRight = chip.map(Rect::x).orElse(stepperLeft) - SPACING;
+        Optional<Rect> sign = unsteady ? Optional.of(new Rect(signRight - BUTTON, middle, BUTTON, BUTTON))
+                : Optional.empty();
         List<Widget> widgets = new ArrayList<>();
         widgets.add(new PictureButton(blockPicture(editor, index), tile, () -> pick(editor, index),
                 () -> Stream.of(Names.block(block(editor, index)), BlockChoice.hints(editor, index),
                         Component.translatable("flatgen.editor.pick_block"))
                         .filter(line -> !line.getString().isEmpty()).toList()).onFocus(() -> editor.select(index)));
+        sign.ifPresent(place -> widgets.add(sign(editor, index, place)));
         chip.ifPresent(place -> widgets.add(StateDialog.chip(editor, index, place)));
         widgets.addAll(thickness(editor, index, stepperLeft, middle));
         copy.ifPresent(place -> widgets.add(copyButton(editor, index, place)));
         widgets.add(button(editor, index, Icon.line("trash"), "flatgen.editor.remove", remove, new LayerEdits.Remove(),
                 () -> true, List::of));
         int nameX = tile.right() + 2 * SPACING;
-        int wordsRight = chip.map(Rect::x).orElse(stepperLeft) - SPACING;
+        int wordsRight = sign.or(() -> chip).map(Rect::x).orElse(stepperLeft) - SPACING;
         widgets.addAll(words(editor, index, new Rect(nameX, card.y(), wordsRight - nameX, card.height())));
         List<Rect> controls = widgets.stream().flatMap(widget -> widget.focusArea().stream()).toList();
         widgets.add(0, new Background(editor, index, card, controls, slots, drag));
         return widgets;
+    }
+
+    /** The sign on the card of a layer the game undoes, its tooltip saying why (F37). */
+    private static Badge sign(EditorContext editor, int index, Rect place) {
+        return Badge.warning(place, () -> index < editor.shown().layers().size()
+                ? BlockUpdates.reason(editor.shown().layers(), index)
+                        .map(reason -> LayerHolds.words(reason, block(editor, index))).orElse(List.of())
+                : List.of());
     }
 
     /** A layer's thinner and thicker, with its thickness to type between them in Advanced, from this left edge. */
@@ -251,7 +267,7 @@ final class LayerCards {
         }
         Rect picture = new Rect(x, y, PICTURE, PICTURE);
         Layer layer = editor.shown().layers().get(index);
-        if (layer.hasState() || Offered.isTwoBlock(StateDialog.properties(layer.block()))) {
+        if (layer.hasState() || Offered.isTwoBlock(BlockStates.properties(layer.block()))) {
             canvas.blockPicture(layer.block(), layer.state(),
                     Biomes.waterColor(editor.shown().biome(), editor.registries()), picture);
         } else {

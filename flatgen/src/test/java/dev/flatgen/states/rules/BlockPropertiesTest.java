@@ -24,6 +24,13 @@ class BlockPropertiesTest {
     }
 
     @Test
+    void setsOnePropertyAndKeepsTheStateAsALayerDoes() {
+        assertEquals(Map.of("facing", "east", "half", "top"),
+                TestBlocks.STAIRS.with(Map.of("facing", "east"), "half", "top"));
+        assertEquals(Map.of(), TestBlocks.STAIRS.with(Map.of("facing", "east"), "facing", "north"));
+    }
+
+    @Test
     void fillsAWholeStateWithTheBlocksValuesWhereTheStateGivesNone() {
         assertEquals(Map.of("facing", "east", "half", "bottom", "shape", "straight", "waterlogged", "true"),
                 TestBlocks.STAIRS.whole(Map.of("facing", "east", "waterlogged", "true")));

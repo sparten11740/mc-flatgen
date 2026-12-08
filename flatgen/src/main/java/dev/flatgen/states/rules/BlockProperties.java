@@ -44,6 +44,13 @@ public record BlockProperties(Map<String, List<String>> values, Map<String, Stri
         return kept;
     }
 
+    /** The state as a layer keeps it with one property set to this value. */
+    public Map<String, String> with(Map<String, String> state, String property, String value) {
+        Map<String, String> next = new TreeMap<>(state);
+        next.put(property, value);
+        return kept(next);
+    }
+
     /** The whole state: each property at the state's value where the block takes it, else as the block comes. */
     public Map<String, String> whole(Map<String, String> state) {
         Map<String, String> whole = new TreeMap<>(defaults);

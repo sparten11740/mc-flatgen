@@ -1,6 +1,7 @@
 package dev.flatgen.mc;
 
 import dev.flatgen.states.rules.BlockProperties;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,9 @@ import net.minecraft.world.level.block.state.properties.Property;
 
 /** A block's properties as the game defines them (F34), by name and value as the game writes them. */
 public final class BlockStates {
+    /** The properties of the blocks asked for, kept: a block's are the same for as long as the game runs. */
+    private static final Map<String, BlockProperties> PROPERTIES = new HashMap<>();
+
     private BlockStates() {
     }
 
@@ -25,7 +29,8 @@ public final class BlockStates {
 
     /** The block's properties with their values, in the game's order, and as it comes; none for a block it lacks. */
     public static BlockProperties properties(String block) {
-        return block(block).map(BlockStates::propertiesOf).orElse(BlockProperties.NONE);
+        return PROPERTIES.computeIfAbsent(block,
+                id -> block(id).map(BlockStates::propertiesOf).orElse(BlockProperties.NONE));
     }
 
     /**
@@ -50,10 +55,14 @@ public final class BlockStates {
     }
 
     private static Map<String, String> defaultsOf(Block block) {
-        BlockState state = block.defaultBlockState();
-        Map<String, String> defaults = new TreeMap<>();
-        state.getProperties().forEach(property -> defaults.put(property.getName(), value(state, property)));
-        return defaults;
+        return values(block.defaultBlockState());
+    }
+
+    /** A block state's properties, by name and value as the game writes them. */
+    static Map<String, String> values(BlockState state) {
+        Map<String, String> values = new TreeMap<>();
+        state.getProperties().forEach(property -> values.put(property.getName(), value(state, property)));
+        return values;
     }
 
     private static <T extends Comparable<T>> List<String> names(Property<T> property) {
