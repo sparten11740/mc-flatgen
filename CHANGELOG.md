@@ -3,6 +3,11 @@
 What changed for players in each release, in a few lines a player reads. A release's notes on CurseForge and GitHub
 are its section here ([docs/release/releasing.md](docs/release/releasing.md)).
 
+## 1.4.0 (2026-12-08)
+
+- Layers the game would break or change later, such as snow on stairs, now show a warning sign
+- Long tooltips now wrap
+
 ## 1.3.0 (2026-12-06)
 
 - Layers can keep block states, such as stairs facing a way or waterlogged slabs
