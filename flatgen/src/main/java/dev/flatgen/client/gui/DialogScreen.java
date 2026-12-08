@@ -15,6 +15,9 @@ public final class DialogScreen extends PanelScreen {
 
     private final int width;
     private final Content content;
+    /** The content's width and height as last laid out, in GUI pixels. */
+    private int laidWidth;
+    private int laidHeight;
 
     /** What a dialog holds. */
     public interface Content {
@@ -59,8 +62,19 @@ public final class DialogScreen extends PanelScreen {
     @Override
     protected ScrollGroup.Laid content(int left, int top, int contentWidth) {
         int height = content.height(contentWidth);
+        laidWidth = contentWidth;
+        laidHeight = height;
         return new ScrollGroup.Laid(content.at(new Rect(left, top, contentWidth, height), this::onClose),
                 top + height);
+    }
+
+    /** Lays the dialog out again once its content grows or shrinks, as when one of its rows gains a line. */
+    @Override
+    protected void draw(Canvas canvas, int mouseX, int mouseY) {
+        if (content.height(laidWidth) != laidHeight) {
+            rebuildWidgets();
+        }
+        super.draw(canvas, mouseX, mouseY);
     }
 
     @Override

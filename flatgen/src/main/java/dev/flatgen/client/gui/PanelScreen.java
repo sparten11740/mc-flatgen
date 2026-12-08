@@ -23,6 +23,8 @@ public abstract class PanelScreen extends FlatgenScreen {
     private final Screen parent;
     /** The panel as last laid out, outside which a click closes it. */
     private Rect panel = new Rect(0, 0, 0, 0);
+    /** How far a panel too tall for the screen is scrolled, kept as it is laid out again. */
+    private final ScrollGroup.Position scroll = new ScrollGroup.Position();
 
     /** A panel titled so, the narrator's name for it, over {@code parent}. */
     protected PanelScreen(Component title, Screen parent) {
@@ -62,7 +64,8 @@ public abstract class PanelScreen extends FlatgenScreen {
             int windowInset = inside - ScrollGroup.INSET;
             int contentWidth = panelWidth - 2 * inside - SCROLL_BAR_ROOM;
             widgets.add(new ScrollGroup(new Rect(placed.x() + inside, placed.y() + windowInset, contentWidth,
-                    placed.height() - 2 * windowInset), top -> content(placed.x() + inside, top, contentWidth)));
+                    placed.height() - 2 * windowInset), top -> content(placed.x() + inside, top, contentWidth),
+                    scroll));
         }
         return widgets;
     }
