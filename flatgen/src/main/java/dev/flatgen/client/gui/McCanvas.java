@@ -11,6 +11,7 @@ import dev.flatgen.mc.Items;
 //? if <1.21.11 {
 import dev.flatgen.mc.MousePointer;
 //?}
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -23,6 +24,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.FontDescription;
 *///?}
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 
@@ -42,6 +44,8 @@ final class McCanvas implements Canvas {
     private static final int TOOLTIP_OFFSET = 8;
     /** Space inside a tooltip's box around its words, in GUI pixels. */
     private static final int TOOLTIP_PADDING = 4;
+    /** The widest a tooltip's line runs before it wraps, in GUI pixels. */
+    private static final int TOOLTIP_LINE = 200;
     /** How far toward the player a tooltip is lifted, over everything else (to 1.21.1). */
     private static final float OVER_TOOLTIPS = 400;
     /** How far the focus ring stands out around what has the focus, in GUI pixels. */
@@ -67,6 +71,20 @@ final class McCanvas implements Canvas {
         this.font = font;
         this.blockSides = blockSides;
         this.scale = scale;
+    }
+
+    /** Text in lines no wider than this, in a text style's font at this many window pixels per GUI pixel. */
+    static List<Component> wrapped(Font font, Component text, int lineWidth, TextStyle textStyle, int pixelsPerUnit) {
+        return font.getSplitter().splitLines(text, lineWidth, style(textStyle, pixelsPerUnit)).stream()
+                .map(McCanvas::plain).toList();
+    }
+
+    /** A line of wrapped text, its characters without their styles. */
+    private static Component plain(FormattedText line) {
+        //? if >=26.4 {
+        /*return Component.literal(line.getString(Integer.MAX_VALUE));
+        *///?} else
+        return Component.literal(line.getString());
     }
 
     /** The style of text in a text style's font at this many window pixels per GUI pixel. */
@@ -321,28 +339,38 @@ final class McCanvas implements Canvas {
         if (tooltip.isEmpty()) {
             return;
         }
-        int width = tooltip.stream().mapToInt(line -> textWidth(line, TextStyle.BODY)).max().orElse(0)
+        List<Component> head = fitted(tooltip.get(0));
+        List<Component> lines = new ArrayList<>(head);
+        tooltip.stream().skip(1).forEach(line -> lines.addAll(fitted(line)));
+        int width = lines.stream().mapToInt(line -> textWidth(line, TextStyle.BODY)).max().orElse(0)
                 + 2 * TOOLTIP_PADDING;
-        int height = tooltip.size() * TextStyle.BODY.lineHeight() + 2 * TOOLTIP_PADDING;
+        int height = lines.size() * TextStyle.BODY.lineHeight() + 2 * TOOLTIP_PADDING;
         Rect box = tooltipControl.map(control -> TooltipPlace.byControl(control, width, height, scale.width(),
                 scale.height())).orElseGet(() -> TooltipPlace.inScreen(new Rect(tooltipX, tooltipY, width, height),
                         scale.width(), scale.height()));
         //? if >=1.21.11 {
         /*graphics.nextStratum();
-        drawTooltip(box);
+        drawTooltip(box, lines, head.size());
         *///?} else {
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, OVER_TOOLTIPS);
-        drawTooltip(box);
+        drawTooltip(box, lines, head.size());
         graphics.pose().popPose();
         //?}
     }
 
-    private void drawTooltip(Rect box) {
+    /** A tooltip's lines in its box, the first line's, its title, brighter than the rest. */
+    private void drawTooltip(Rect box, List<Component> lines, int titleLines) {
         sprite(Look.TOOLTIP, box);
-        for (int line = 0; line < tooltip.size(); line++) {
-            text(tooltip.get(line), box.x() + TOOLTIP_PADDING, box.y() + TOOLTIP_PADDING + 1
-                    + line * TextStyle.BODY.lineHeight(), line == 0 ? Look.TEXT : Look.MUTED, TextStyle.BODY);
+        for (int line = 0; line < lines.size(); line++) {
+            text(lines.get(line), box.x() + TOOLTIP_PADDING, box.y() + TOOLTIP_PADDING + 1
+                    + line * TextStyle.BODY.lineHeight(), line < titleLines ? Look.TEXT : Look.MUTED, TextStyle.BODY);
         }
+    }
+
+    /** A tooltip's line as it is where it fits, else wrapped. */
+    private List<Component> fitted(Component line) {
+        return textWidth(line, TextStyle.BODY) <= TOOLTIP_LINE ? List.of(line)
+                : wrapped(font, line, TOOLTIP_LINE, TextStyle.BODY, scale.pixelsPerUnit());
     }
 }
