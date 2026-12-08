@@ -75,6 +75,8 @@ PANELS = {
     "count": ("#0f1012", "#1d2024", 0.7, 5),
     "chip": ("#111214b8", "#111214b8", 0.4, 4),
     "warning": ("#f2b33d", "#f2b33d", 0.4, 4),
+    "warning_tile": ("#3a2f17", "#6b5420", 0.4, 4),
+    "warning_dot": ("#f5b942", "#f5b942", 0.4, 3),
     "ring_chosen": (None, "#5aa9ff", 0.7, 5),
     "tooltip": ("#0f1012f2", "#3b4048", 0.4, 4),
 }
@@ -83,7 +85,7 @@ INK = "#e8eaed"
 MUTED = "#9aa0a6"
 DIM = "#5f656d"
 # Each icon: its colour and its strokes in a 24 unit square: lines (polylines of points, where an ("arc", cx, cy, r,
-# from, to) spells out an arc, degrees clockwise on screen from the right), circles (cx, cy, r), dots (cx, cy) and
+# from, to) spells out an arc, degrees clockwise on screen from the right), circles (cx, cy, r), dots (cx, cy[, r]) and
 # rounded rectangles (left, top, width, height, radius), drawn two units wide.
 ICONS = {
     "plus": (INK, {"lines": [[(12, 5), (12, 19)], [(5, 12), (19, 12)]]}),
@@ -113,8 +115,8 @@ ICONS = {
     "falls": ("#1a1200", {"lines": [[(12, 5), (12, 19)], [(19, 12), (12, 19), (5, 12)]]}),
     "arrow_down": (INK, {"lines": [[(12, 5), (12, 19)], [(5, 12), (12, 19), (19, 12)]]}),
     "chevron_down": (INK, {"lines": [[(6, 9), (12, 15), (18, 9)]]}),
-    "warning": ("#f5b942", {"lines": [[(12, 4), (20.5, 19.5), (3.5, 19.5), (12, 4)], [(12, 9.5), (12, 14)]],
-                            "dots": [(12, 17)]}),
+    "warning": ("#f5b942", {"lines": [[(12, 4), (20.5, 19.5), (3.5, 19.5), (12, 4)], [(12, 10.5), (12, 12.8)]],
+                            "dots": [(12, 16.1, 1.3)]}),
     "info": ("#7fa6e8", {"circles": [(12, 12, 9)], "lines": [[(12, 11), (12, 16.5)]], "dots": [(12, 7.5)]}),
     "play": (INK, {"fills": [[(8, 5), (19, 12), (8, 19)]], "lines": [[(8, 5), (19, 12), (8, 19), (8, 5)]]}),
     "share": (INK, {"lines": [[(5, 13), (5, 20), (19, 20), (19, 13)], [(12, 15), (12, 4)], [(8, 8), (12, 4), (16, 8)]]}),
@@ -217,7 +219,8 @@ def icon_ink(shapes, mirrored):
         x = 24 - x if mirrored else x
         return (any(segment_distance(x, y, a[0], a[1], b[0], b[1]) <= STROKE / 2 for a, b in segments)
                 or any(abs(math.hypot(x - cx, y - cy) - r) <= STROKE / 2 for cx, cy, r in shapes.get("circles", []))
-                or any(math.hypot(x - cx, y - cy) <= DOT for cx, cy in shapes.get("dots", []))
+                or any(math.hypot(x - dot[0], y - dot[1]) <= (dot[2] if len(dot) > 2 else DOT)
+                       for dot in shapes.get("dots", []))
                 or any(in_polygon(x, y, corners) for corners in shapes.get("fills", []))
                 or any(abs(rounded_distance(x, y, *rect)) <= STROKE / 2 for rect in shapes.get("rects", [])))
     return inside

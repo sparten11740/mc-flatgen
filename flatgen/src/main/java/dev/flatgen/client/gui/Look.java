@@ -34,6 +34,8 @@ public final class Look {
      * background (3.8 to 1) to be seen as a control.
      */
     public static final int GHOST_EDGE = 0xFF6B717A;
+    /** A warning's words, amber, as under a layer's values the game undoes. */
+    public static final int WARNING_TEXT = 0xFFD9B25E;
 
     /** A raised surface holding a group of controls. */
     public static final String PANEL = sprite("panel");
@@ -61,6 +63,11 @@ public final class Look {
     public static final String CHIP = sprite("chip");
     /** A yellow pill behind a warning's picture, such as a block that falls. */
     public static final String WARNING = sprite("warning");
+    /** The warning sign, drawn larger than a line icon on a warning's tile. */
+    public static final String WARNING_SIGN = icon("warning");
+    /** A dark amber tile behind the warning sign, and a small amber dot on what a warning is about. */
+    public static final String WARNING_TILE = sprite("warning_tile");
+    public static final String WARNING_DOT = sprite("warning_dot");
     /** Behind a tooltip's words. */
     public static final String TOOLTIP = sprite("tooltip");
     /** The ring around what has the keyboard's focus. */
