@@ -358,10 +358,7 @@ public final class EditorScreen extends FlatgenScreen {
      * does {@code then} once the world keeps it.
      */
     private void apply(Consumer<CreateWorldScreen> then) {
-        if (!StatedWorlds.apply(parent, history.current().preset(), context.worldgenLoadContext(), worldOptions,
-                then)) {
-            onClose();
-        }
+        WorldTerrain.apply(this, parent, history.current().preset(), worldOptions, then);
     }
 
     /** Opens the game's own editor on the layers as Flatgen has them now; its Cancel leaves the world as it was. */

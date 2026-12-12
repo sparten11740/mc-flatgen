@@ -80,6 +80,11 @@ public final class DataPacks {
             List<String> selected = new ArrayList<>(repository.getSelectedIds().stream().filter(kept).toList());
             added.ifPresent(selected::add);
             repository.setSelected(selected);
+            if (added.isPresent() && (!repository.getSelectedIds().contains(added.get())
+                    || enabled(WorldCreation.context(screen)).equals(List.copyOf(repository.getSelectedIds())))) {
+                onFailure.run();
+                return;
+            }
             screen.tryApplyNewDataPacks(repository, false, refused -> onFailure.run());
         }
     }

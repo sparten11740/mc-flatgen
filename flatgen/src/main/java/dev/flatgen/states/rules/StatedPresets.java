@@ -4,6 +4,7 @@ import dev.flatgen.preset.rules.Dimension;
 import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.preset.rules.Stack;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -27,6 +28,17 @@ public final class StatedPresets {
                     .toList(), stack.biome())));
         }
         return kept;
+    }
+
+    /**
+     * Skip leaves the Overworld to its pack. Keep the screen's previous layers as a fallback without needing
+     * biome copies, and leave the global structures switch alone. Other dimensions and world options still apply.
+     */
+    public static Preset skipOverworld(Preset chosen, Preset previous) {
+        List<Layer> fallback = previous.layers().stream()
+                .map(layer -> new Layer(layer.block(), layer.height())).toList();
+        return chosen.withLayers(fallback).withBiome(previous.biome()).withStructureSets(Optional.empty())
+                .withDecorations(previous.decorations(), previous.lakes());
     }
 
     /** The preset as the world keeps it. */

@@ -12,7 +12,7 @@ import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 
 /**
- * Flatgen's data pack of stated layers among the data packs of the world on a Create World screen (F34), put in and
+ * Flatgen's world data pack among the data packs of the world on a Create World screen (F34), put in and
  * taken out through the screen's data-pack folder as the game reloads them. A pack the game refuses leaves the folder,
  * which the world would otherwise take along.
  */
@@ -41,6 +41,12 @@ final class WorldPack {
                 onFailure);
     }
 
+    /** Move the existing pack above a new override without rewriting or deleting its files. */
+    static void prioritize(CreateWorldScreen screen, String id, Runnable onFailure) {
+        DataPacks.creationPacks(screen).ifPresentOrElse(
+                packs -> packs.select(existing -> !existing.equals(id), Optional.of(id), onFailure), onFailure);
+    }
+
     /**
      * Takes Flatgen's packs out of the world's data packs and has the game reload them; runs {@code onFailure}, which
      * shows a screen, should that not go through.
@@ -66,10 +72,10 @@ final class WorldPack {
     /** Writes the pack into the folder in place of Flatgen's earlier ones; whether that went through. */
     private static boolean wrote(Path folder, StatePack.Folder pack) {
         try {
-            PackFolders.replace(folder, StatePack.FOLDER_PREFIX, pack.name(), pack.files());
+            PackFolders.replace(folder, StatePack::isFolder, pack.name(), pack.files());
             return true;
         } catch (IOException failed) {
-            Flatgen.LOGGER.warn("Flatgen could not write the data pack of stated layers into {}", folder, failed);
+            Flatgen.LOGGER.warn("Flatgen could not write the world data pack into {}", folder, failed);
             deleted(folder);
             return false;
         }
@@ -78,10 +84,10 @@ final class WorldPack {
     /** Deletes Flatgen's packs from the folder; whether that went through. */
     private static boolean deleted(Path folder) {
         try {
-            PackFolders.delete(folder, StatePack.FOLDER_PREFIX);
+            PackFolders.delete(folder, StatePack::isFolder);
             return true;
         } catch (IOException failed) {
-            Flatgen.LOGGER.warn("Flatgen could not take its data pack of stated layers out of {}", folder, failed);
+            Flatgen.LOGGER.warn("Flatgen could not take its world data pack out of {}", folder, failed);
             return false;
         }
     }

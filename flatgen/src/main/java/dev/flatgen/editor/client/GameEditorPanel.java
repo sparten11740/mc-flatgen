@@ -1,6 +1,7 @@
 package dev.flatgen.editor.client;
 
 import dev.flatgen.client.gui.Icon;
+import dev.flatgen.client.gui.Look;
 import dev.flatgen.client.gui.QuestionScreen;
 import dev.flatgen.client.gui.TextButton;
 import dev.flatgen.client.gui.rules.Rect;
@@ -34,9 +35,10 @@ final class GameEditorPanel implements EditorPanel {
         }
         editor.open(new QuestionScreen(editor.screen(), Icon.line("external"),
                 Component.translatable("flatgen.editor.vanilla_question"),
-                List.of(Component.translatable("flatgen.editor.vanilla_states")), editor::openGameEditor,
-                new QuestionScreen.Answer(Icon.line("warning"), Component.translatable("flatgen.editor.vanilla_open")),
+                List.of(Component.translatable("flatgen.editor.vanilla_states")),
+                new QuestionScreen.Answer(Icon.line("warning"), Component.translatable("flatgen.editor.vanilla_open"),
+                        editor::openGameEditor),
                 new QuestionScreen.Answer(Icon.line("arrow_left"),
-                        Component.translatable("flatgen.editor.vanilla_stay"))));
+                        Component.translatable("flatgen.editor.vanilla_stay")), Look.ButtonKind.DANGER));
     }
 }

@@ -12,6 +12,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 
 /**
  * The data pack a world keeps its stated layers in (F34): its {@code pack.mcmeta} and each dimension's copy of its
@@ -22,11 +23,17 @@ public final class StatePack {
     /** How the game lists the pack. */
     public static final String DESCRIPTION = "Flatgen block layers";
     /** What the folder of such a pack is named from, so that an earlier one can be told and left out. */
-    public static final String FOLDER_PREFIX = "flatgen-";
+    private static final String FOLDER_PREFIX = "flatgen-";
+    private static final String FILTER_SUFFIX = "superflat-";
+    private static final PackFiles.Filter OVERWORLD = new PackFiles.Filter(
+            "^minecraft$", "^dimension/overworld\\.json$");
     private static final String MCMETA = "pack.mcmeta";
     /** How the game names a pack in a folder of packs: by the folder, under this. */
     private static final String FOLDER_SOURCE = "file/";
     private static final int HASH_LENGTH = 12;
+
+    private static final Pattern NAME = Pattern.compile(FOLDER_PREFIX + "(?:" + FILTER_SUFFIX + ")?[0-9a-f]{"
+            + HASH_LENGTH + "}");
 
     private StatePack() {
     }
@@ -73,20 +80,35 @@ public final class StatePack {
         }
     }
 
-    /** Whether a data pack's id is that of one of Flatgen's packs of stated layers. */
+    /** Only generated folders belong to us. Players can name their own packs with the same prefix. */
+    public static boolean isFolder(String name) {
+        return NAME.matcher(name).matches();
+    }
+
+    /** Whether a data pack's id is that of a generated world pack. */
     public static boolean isPackId(String id) {
-        return id.startsWith(FOLDER_SOURCE + FOLDER_PREFIX);
+        return id.startsWith(FOLDER_SOURCE) && isFolder(id.substring(FOLDER_SOURCE.length()));
     }
 
     /** The pack of these parts for a game of these pack formats. */
     public static Folder of(PackFiles.Formats formats, List<Part> parts) {
+        return of(formats, parts, false);
+    }
+
+    /** Recognise an existing choice even after Minecraft reloads the packs and rebuilds the generator. */
+    public static boolean filtersOverworld(String id) {
+        return isPackId(id) && id.startsWith(FOLDER_SOURCE + FOLDER_PREFIX + FILTER_SUFFIX);
+    }
+
+    /** One pack for the whole world, even when the Overworld filter is all it needs. */
+    public static Folder of(PackFiles.Formats formats, List<Part> parts, boolean filter) {
         Map<String, String> files = new TreeMap<>();
-        files.put(MCMETA, PackFiles.dataMcmeta(formats, DESCRIPTION));
+        files.put(MCMETA, PackFiles.dataMcmeta(formats, DESCRIPTION, filter ? List.of(OVERWORLD) : List.of()));
         Map<String, JsonArray> tags = new TreeMap<>();
         parts.forEach(part -> addPart(files, tags, part));
         tags.forEach((tag, values) -> files.put(PackFiles.path("tags/worldgen/biome", tag),
                 JsonFields.PRETTY.toJson(tag(values))));
-        return new Folder(FOLDER_PREFIX + hash(files), files);
+        return new Folder(FOLDER_PREFIX + (filter ? FILTER_SUFFIX : "") + hash(files), files);
     }
 
     private static void addPart(Map<String, String> files, Map<String, JsonArray> tags, Part part) {

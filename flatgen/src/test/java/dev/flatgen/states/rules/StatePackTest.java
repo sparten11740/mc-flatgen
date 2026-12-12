@@ -27,6 +27,43 @@ class StatePackTest {
             fills("{\"type\": \"minecraft:fill_layer\", \"height\": 31}"), true);
 
     @Test
+    void filterAloneLeavesOnlyTheOverworldToTheEditor() {
+        StatePack.Folder pack = StatePack.of(new PackFiles.Formats(15, 15, 0), List.of(), true);
+        assertTrue(StatePack.isPackId(pack.id()));
+        assertTrue(StatePack.filtersOverworld(pack.id()));
+        assertEquals(Set.of("pack.mcmeta"), pack.files().keySet());
+        JsonObject metadata = json(pack.files().get("pack.mcmeta"));
+        assertEquals(15, metadata.getAsJsonObject("pack").get("pack_format").getAsInt());
+        JsonArray blocked = metadata.getAsJsonObject("filter").getAsJsonArray("block");
+        assertEquals(1, blocked.size());
+        JsonObject rule = blocked.get(0).getAsJsonObject();
+        String namespace = rule.get("namespace").getAsString();
+        String path = rule.get("path").getAsString();
+        assertTrue("minecraft".matches(namespace));
+        assertFalse("anothermod".matches(namespace));
+        assertTrue("dimension/overworld.json".matches(path));
+        assertFalse("dimension/overworldXjson".matches(path));
+        assertFalse("dimension/the_nether.json".matches(path));
+        assertFalse("dimension/the_end.json".matches(path));
+        assertFalse("dimension_type/overworld.json".matches(path));
+    }
+
+    @Test
+    void filteringKeepsBlockStatesAndChangesThePackIdForReload() {
+        var formats = new PackFiles.Formats(97, 121, 0);
+        var parts = List.of(OVERWORLD, NETHER);
+        var original = StatePack.of(formats, parts);
+        var filtered = StatePack.of(formats, parts, true);
+        assertFalse(StatePack.filtersOverworld(original.id()));
+        assertFalse(json(original.files().get("pack.mcmeta")).has("filter"));
+        assertNotEquals(original.id(), filtered.id());
+        assertEquals(original.dataFiles(), filtered.dataFiles());
+        JsonObject metadata = json(filtered.files().get("pack.mcmeta"));
+        assertEquals("[121,0]", metadata.getAsJsonObject("pack").get("max_format").toString());
+        assertTrue(metadata.has("filter"));
+    }
+
+    @Test
     void holdsItsMetaACopyOfEachDimensionsBiomeAndTheCopiesPlacesInItsTags() {
         assertEquals(Set.of("pack.mcmeta",
                 "data/flatgen/worldgen/biome/overworld/minecraft/plains.json",

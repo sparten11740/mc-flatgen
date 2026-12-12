@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.flatgen.json.rules.JsonFields;
 import dev.flatgen.preset.rules.Ids;
+import java.util.List;
 
 /** How the data packs Flatgen writes lay out their files: their {@code pack.mcmeta} and where a file of an id lies. */
 public final class PackFiles {
@@ -34,6 +35,10 @@ public final class PackFiles {
      * pack otherwise (1.21.9 to 1.21.11, whose resource formats are below it).
      */
     public static String mcmeta(Formats formats, String description) {
+        return JsonFields.PRETTY.toJson(metadata(formats, description));
+    }
+
+    private static JsonObject metadata(Formats formats, String description) {
         JsonObject about = new JsonObject();
         if (formats.data() >= RANGED_FROM_DATA_FORMAT) {
             JsonArray top = new JsonArray();
@@ -58,12 +63,35 @@ public final class PackFiles {
         about.addProperty("description", description);
         JsonObject mcmeta = new JsonObject();
         mcmeta.add("pack", about);
-        return JsonFields.PRETTY.toJson(mcmeta);
+        return mcmeta;
     }
 
     /** The {@code pack.mcmeta} of a data pack alone, which takes the data pack format only. */
     public static String dataMcmeta(Formats formats, String description) {
-        return mcmeta(new Formats(formats.data(), formats.data(), formats.dataMinor()), description);
+        return dataMcmeta(formats, description, List.of());
+    }
+
+    /** A resource a pack hides from lower packs, by the game's namespace and path patterns. */
+    public record Filter(String namespace, String path) {
+    }
+
+    /** A data pack's metadata with its optional resource filters. */
+    public static String dataMcmeta(Formats formats, String description, List<Filter> filters) {
+        Formats data = new Formats(formats.data(), formats.data(), formats.dataMinor());
+        JsonObject metadata = metadata(data, description);
+        if (!filters.isEmpty()) {
+            JsonArray blocked = new JsonArray();
+            for (Filter rule : filters) {
+                JsonObject match = new JsonObject();
+                match.addProperty("namespace", rule.namespace());
+                match.addProperty("path", rule.path());
+                blocked.add(match);
+            }
+            JsonObject filter = new JsonObject();
+            filter.add("block", blocked);
+            metadata.add("filter", filter);
+        }
+        return JsonFields.PRETTY.toJson(metadata);
     }
 
     /** Where a data pack keeps the JSON file of an id of this kind, such as {@code worldgen/biome}. */

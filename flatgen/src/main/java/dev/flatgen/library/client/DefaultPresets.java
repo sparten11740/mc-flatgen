@@ -2,6 +2,7 @@ package dev.flatgen.library.client;
 
 import dev.flatgen.Flatgen;
 import dev.flatgen.editor.client.PresetEditors;
+import dev.flatgen.editor.client.WorldTerrain;
 import dev.flatgen.library.ChoicesFile;
 import dev.flatgen.library.LibrarySources;
 import dev.flatgen.library.rules.Choices;
@@ -110,6 +111,7 @@ public final class DefaultPresets {
         if (!missing.isEmpty()) {
             Flatgen.LOGGER.warn("Flatgen's default preset names what this game lacks, used without it: {}", missing);
         }
-        StatedWorlds.apply(screen, MissingParts.replaced(preset, missing), registries, InstalledOptions.load());
+        WorldTerrain.apply(screen, screen, MissingParts.replaced(preset, missing), InstalledOptions.load(), settled -> {
+        });
     }
 }

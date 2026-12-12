@@ -10,9 +10,8 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 /**
- * A question before something that cannot be undone, as deleting a preset: a dialog over the screen it asks about,
- * with the picture of what Yes does, the title, the words, and No and Yes. Yes does it and goes back, unless doing it
- * showed another screen; No and Escape go back without.
+ * A confirmation or a choice between two actions. Escape returns to the parent without answering.
+ * After an answer the parent returns unless the action already showed another screen.
  */
 public final class QuestionScreen extends PanelScreen {
     /** How wide the dialog is at most, in GUI pixels. */
@@ -25,7 +24,7 @@ public final class QuestionScreen extends PanelScreen {
 
     private final Icon picture;
     private final List<Component> words;
-    private final Runnable yes;
+    private final Look.ButtonKind kind;
     private final Answer yesAnswer;
     private final Answer noAnswer;
 
@@ -34,8 +33,14 @@ public final class QuestionScreen extends PanelScreen {
      *
      * @param icon  the picture of what the answer does
      * @param label its words
+     * @param action what choosing the answer does
      */
-    public record Answer(Icon icon, Component label) {
+    public record Answer(Icon icon, Component label, Runnable action) {
+        /** A button that just returns to the parent. */
+        public Answer(Icon icon, Component label) {
+            this(icon, label, () -> {
+            });
+        }
     }
     /** The No button as last laid out, where the keyboard's focus starts, so Enter alone does nothing for good. */
     private Widget no;
@@ -45,17 +50,17 @@ public final class QuestionScreen extends PanelScreen {
      * picture of what Yes does stands above the words, so a player who cannot read knows what they agree to.
      */
     public QuestionScreen(Screen parent, Icon picture, Component title, List<Component> words, Runnable yes) {
-        this(parent, picture, title, words, yes, new Answer(Icon.line("check"), CommonComponents.GUI_YES),
-                new Answer(Icon.line("cross"), CommonComponents.GUI_NO));
+        this(parent, picture, title, words, new Answer(Icon.line("check"), CommonComponents.GUI_YES, yes),
+                new Answer(Icon.line("cross"), CommonComponents.GUI_NO), Look.ButtonKind.DANGER);
     }
 
-    /** Asks so, its two answers pictured and named for what they do rather than Yes and No. */
-    public QuestionScreen(Screen parent, Icon picture, Component title, List<Component> words, Runnable yes,
-            Answer yesAnswer, Answer noAnswer) {
+    /** Two named actions, with the primary button styled for what it does. */
+    public QuestionScreen(Screen parent, Icon picture, Component title, List<Component> words,
+            Answer yesAnswer, Answer noAnswer, Look.ButtonKind kind) {
         super(title, parent);
+        this.kind = kind;
         this.picture = picture;
         this.words = List.copyOf(words);
-        this.yes = yes;
         this.yesAnswer = yesAnswer;
         this.noAnswer = noAnswer;
     }
@@ -92,9 +97,9 @@ public final class QuestionScreen extends PanelScreen {
         int noWidth = actionWidth(noAnswer.icon(), noAnswer.label());
         int yesX = left + width - yesWidth;
         Widget answerYes = new TextButton(yesAnswer.icon(), yesAnswer.label(), new Rect(yesX, buttonsY,
-                yesWidth, BUTTON_HEIGHT), this::answerYes).kind(Look.ButtonKind.DANGER);
+                yesWidth, BUTTON_HEIGHT), () -> answer(yesAnswer)).kind(kind);
         no = new TextButton(noAnswer.icon(), noAnswer.label(), new Rect(yesX - GAP - noWidth, buttonsY,
-                noWidth, BUTTON_HEIGHT), this::onClose);
+                noWidth, BUTTON_HEIGHT), () -> answer(noAnswer));
         return new ScrollGroup.Laid(List.of(
                 new Label(picture, Component.empty(), new Rect(left, top, Icon.SIZE, Icon.SIZE)),
                 new Caption(this::getTitle, new Rect(left, titleTop, width, TextStyle.TITLE.lineHeight()),
@@ -138,8 +143,8 @@ public final class QuestionScreen extends PanelScreen {
     }
 
     /** Does what was asked, then goes back, unless doing it already showed another screen. */
-    private void answerYes() {
-        yes.run();
+    private void answer(Answer answer) {
+        answer.action().run();
         if (Screens.current() == this) {
             onClose();
         }

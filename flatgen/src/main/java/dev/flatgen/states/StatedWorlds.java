@@ -25,10 +25,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
 
 /**
  * Stated layers (F34) on the Create World screen: Done gives the world the data pack that keeps them, has the game
@@ -47,10 +50,8 @@ public final class StatedWorlds {
     private static final Set<CreateWorldScreen> REMOVING = Collections.newSetFromMap(new WeakHashMap<>());
     /** The screens listened to, each once. */
     private static final Set<CreateWorldScreen> FOLLOWED = Collections.newSetFromMap(new WeakHashMap<>());
-    private static final String LEFT_OUT = "The game did not take Flatgen's data pack of stated layers, so their "
-            + "blocks are as they are by default";
-    private static final String KEPT_IN = "The game kept Flatgen's data pack of stated layers among the world's data "
-            + "packs";
+    private static final String LEFT_OUT = "The game did not take Flatgen's world data pack";
+    private static final String KEPT_IN = "The game kept Flatgen's world data pack";
 
     private StatedWorlds() {
     }
@@ -58,40 +59,32 @@ public final class StatedWorlds {
     /**
      * A preset applied to the world on a screen.
      *
-     * @param pack      the id of the pack its stated layers need; none when it has none, so needs Flatgen's packs out
+     * @param pack      the id required for stated layers or terrain filtering, empty to remove Flatgen's pack
      * @param preset    the preset as the player made it
      * @param installed the world options installed
      */
     private record Applied(Optional<String> pack, Preset preset, List<WorldOption> installed) {
     }
 
-    /**
-     * Applies a preset to the world on the screen, with the data pack its stated layers need, or none where it has
-     * none. The preset applies as it is at once, each stated layer of its block as it is by default, so that the world
-     * stays whole should the game refuse the pack.
-     *
-     * @return whether the game now shows the Create World screen itself, as it does when it takes the data packs again
-     */
-    public static boolean apply(CreateWorldScreen screen, Preset preset, HolderLookup.Provider registries,
-            List<WorldOption> installed) {
-        return apply(screen, preset, registries, installed, settled -> {
-        });
+    /** Whether this world already keeps its own Overworld layers through Flatgen's pack. */
+    public static boolean filtersOverworld(WorldCreationContext context) {
+        return WorldPack.in(context).filter(StatePack::filtersOverworld).isPresent();
     }
 
     /**
-     * As {@link #apply(CreateWorldScreen, Preset, HolderLookup.Provider, List)}, then does {@code then} on the screen
-     * once the world keeps the preset: after the screen's listeners have been told, or, while the game takes Flatgen's
-     * data pack, once it has; never when the game refuses or cannot be given the pack. Values a layer's block has by
-     * default count as none, so they need no pack.
+     * Applies the preset and, once the game has loaded any pack needed for block states or the Overworld, runs
+     * {@code then}. A failed reload never starts the world.
+     *
+     * @return whether the game takes care of showing the Create World screen during a reload
      */
     public static boolean apply(CreateWorldScreen screen, Preset given, HolderLookup.Provider registries,
-            List<WorldOption> installed, Consumer<CreateWorldScreen> then) {
+            List<WorldOption> installed, boolean filter, Consumer<CreateWorldScreen> then) {
         forget(screen);
         SETTLED.put(screen, then);
         Preset preset = StatedPresets.kept(given, BlockStates::properties);
         PresetAtDone.apply(screen, preset, registries, installed);
         WorldCreationContext context = WorldCreation.context(screen);
-        if (!preset.hasStates()) {
+        if (!preset.hasStates() && !filter) {
             Applied plain = new Applied(Optional.empty(), preset, installed);
             if (isIn(context, plain)) {
                 settle(screen);
@@ -99,9 +92,12 @@ public final class StatedWorlds {
             }
             return await(screen, plain, () -> removePack(screen));
         }
-        StatePack.Folder pack = StatePack.of(DataPacks.packFormats(), StateBiomes.parts(preset, registries));
+        StatePack.Folder pack = StatePack.of(DataPacks.packFormats(), StateBiomes.parts(preset, registries), filter);
         Applied applied = new Applied(Optional.of(pack.id()), preset, installed);
         if (isIn(context, applied)) {
+            if (filter && WorldCreation.packDecides(context, Dimension.OVERWORLD)) {
+                return await(screen, applied, () -> WorldPack.prioritize(screen, pack.id(), () -> blocked(screen)));
+            }
             keep(screen, applied, registries);
             return false;
         }
@@ -215,7 +211,21 @@ public final class StatedWorlds {
             ClientTasks.later(() -> packGone(screen, kept));
         } else if (kept != null && !onCopies(context)) {
             KEPT.remove(screen);
-            ClientTasks.later(() -> removePack(screen));
+            ClientTasks.later(() -> leftCopies(screen));
+        }
+    }
+
+    /** Vanilla edits can drop the copied biomes while the Overworld still needs its filter. */
+    private static void leftCopies(CreateWorldScreen screen) {
+        WorldCreationContext context = WorldCreation.context(screen);
+        if (REMOVING.contains(screen) || WorldPack.in(context).isEmpty()) {
+            return;
+        }
+        if (filtersOverworld(context) && WorldCreation.overworldGenerator(context) instanceof FlatLevelSource) {
+            StatePack.Folder filter = StatePack.of(DataPacks.packFormats(), List.of(), true);
+            WorldPack.add(screen, filter, () -> blocked(screen));
+        } else {
+            removePack(screen);
         }
     }
 
@@ -238,8 +248,13 @@ public final class StatedWorlds {
 
     /** Applies the preset as the world keeps it, the world's data packs being as it needs, then what waits for it. */
     private static void keep(CreateWorldScreen screen, Applied applied, HolderLookup.Provider registries) {
+        if (applied.pack().filter(StatePack::filtersOverworld).isPresent()
+                && WorldCreation.packDecides(WorldCreation.context(screen), Dimension.OVERWORLD)) {
+            blocked(screen);
+            return;
+        }
         PresetAtDone.apply(screen, StatedPresets.forTheWorld(applied.preset()), registries, applied.installed());
-        if (applied.pack().isPresent()) {
+        if (applied.preset().hasStates()) {
             KEPT.put(screen, applied);
         }
         settle(screen);
@@ -247,6 +262,13 @@ public final class StatedWorlds {
 
     private static boolean isIn(WorldCreationContext context, Applied applied) {
         return applied.pack().map(pack -> WorldPack.has(context, pack)).orElse(WorldPack.in(context).isEmpty());
+    }
+
+    /** An enabled filter can still lose to a higher-priority override. Stop any pending direct creation. */
+    private static void blocked(CreateWorldScreen screen) {
+        failed(screen, "Another pack still controls the Overworld");
+        Screens.show(new AlertScreen(() -> Screens.show(screen), Component.translatable("flatgen.conflict.title"),
+                Component.translatable("flatgen.conflict.blocked")));
     }
 
     /** The game kept the world's data packs as they were: the Create World screen shows, the preset as applied. */

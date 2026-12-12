@@ -24,6 +24,27 @@ class StatedPresetsTest {
                     Map.of("layers", "8"))), "minecraft:the_end")));
 
     @Test
+    void skippingTheOverworldLeavesItsTerrainAndStructuresAloneButKeepsOtherChoices() {
+        Preset chosen = STAIRS.withBiome("minecraft:desert").withStructureSets(Optional.of(List.of()))
+                .withOptions(Map.of("flatgen:always_day", true));
+        Preset previous = TestPresets.TALL_FLAT.withLayers(List.of(new Layer("minecraft:stone", 5)));
+        Preset skipped = StatedPresets.skipOverworld(chosen, previous);
+        assertEquals(previous.stack(Dimension.OVERWORLD), skipped.stack(Dimension.OVERWORLD));
+        assertEquals(Optional.empty(), skipped.structureSets());
+        assertEquals(chosen.options(), skipped.options());
+        assertEquals(chosen.stacks(), skipped.stacks());
+        assertEquals(previous.decorations(), skipped.decorations());
+        assertEquals(previous.lakes(), skipped.lakes());
+    }
+
+    @Test
+    void skippingAnEarlierStatedOverworldDoesNotRequireItsCopy() {
+        Preset skipped = StatedPresets.skipOverworld(TestPresets.TALL_FLAT, STAIRS);
+        assertEquals(false, skipped.hasStates());
+        assertEquals(new Layer("minecraft:oak_stairs", 2), skipped.layers().get(1));
+    }
+
+    @Test
     void keepsEachStatedDimensionsRowsAsStandInsOnItsCopyAndTheOverworldsFeaturesOn() {
         Preset world = StatedPresets.forTheWorld(STAIRS);
         assertEquals(StateRows.standIns(STAIRS.layers()), world.layers());

@@ -7,19 +7,21 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-/** Data packs Flatgen writes as folders into a folder of packs, each of its kinds named with a prefix of its own. */
+/** Data packs Flatgen manages in the world creation folder, identified by their generated names. */
 public final class PackFolders {
     private PackFolders() {
     }
 
     /**
      * Writes a pack as a folder of this name, each file's text by its path in it, in place of every pack in the folder
-     * whose name has the prefix.
+     * whose name matches.
      */
-    public static void replace(Path packs, String prefix, String name, Map<String, String> files) throws IOException {
-        delete(packs, prefix);
+    public static void replace(Path packs, Predicate<String> matches, String name, Map<String, String> files)
+            throws IOException {
+        delete(packs, matches);
         Path root = packs.resolve(name);
         for (Map.Entry<String, String> file : files.entrySet()) {
             Path path = root.resolve(file.getKey());
@@ -28,10 +30,10 @@ public final class PackFolders {
         }
     }
 
-    /** Deletes every pack in the folder whose name has the prefix. */
-    public static void delete(Path packs, String prefix) throws IOException {
+    /** Deletes every pack in the folder whose name matches. */
+    public static void delete(Path packs, Predicate<String> matches) throws IOException {
         List<Path> found = listed(Files.list(packs)).stream()
-                .filter(path -> path.getFileName().toString().startsWith(prefix)).toList();
+                .filter(path -> matches.test(path.getFileName().toString())).toList();
         for (Path pack : found) {
             deleteAll(listed(Files.walk(pack)));
         }
