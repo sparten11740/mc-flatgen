@@ -7,7 +7,15 @@ A superflat world editor for Minecraft.
 
 For my son, who can't read yet but has firm opinions about how many layers of dirt a world needs.
 
-Create World → World Type: Superflat → Customize opens Flatgen instead of the vanilla screen:
+Flatgen replaces Minecraft's Superflat customization screen with a visual editor. Drag a layer, change its thickness,
+or slip a sheet of diamonds under the grass. The preview updates as you go.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/editor.png">
+  <img src="docs/screenshots/flatgen.gif" alt="Adding a diamond layer under the grass, choosing a biome and seeing the same layers in the new world">
+</picture>
+
+Open Flatgen with **Create World → World Type: Superflat → Customize**.
 
 - **Layers:** Drag & drop layers to reorder, increase a layer's size with ease, undo anything
 - **Every block and biome:** Searchable & visualized as icons (including blocks added by mods)
