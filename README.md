@@ -51,7 +51,8 @@ Mods and modpacks can add switches of their own, such as an airport at the spawn
 starts with: [docs/pack-authors.md](docs/pack-authors.md).
 
 Flatgen is a client mod for Minecraft 1.20.1 on Forge and Fabric, and for 1.21.1 (and 1.21 on NeoForge), 1.21.11,
-26.1 (26.1.2 on NeoForge), 26.2 and 26.3 on NeoForge and Fabric. `docs/backlog/` shows what is done and what is next.
+26.1 (26.1.2 on NeoForge), 26.2, 26.3 and 26.4 on NeoForge and Fabric. The 26.4 Fabric jar also runs on 26.4.1.
+`docs/backlog/` shows what is done and what is next.
 
 Missing your Minecraft version, loader or language? Requests are welcome as a GitHub issue or a comment on CurseForge.
 

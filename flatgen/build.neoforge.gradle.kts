@@ -32,6 +32,7 @@ extra["accessTransformer"] = accessTransformer
 // NeoForge's metadata, which common.gradle.kts generates from its template.
 extra["metadataTemplates"] = listOf("META-INF/neoforge.mods.toml")
 extra["loaderMetadata"] = mapOf(
+    "icon_key" to (findProperty("neo_icon_key")?.toString() ?: "logoFile"),
     "loader_version_range" to prop("loader_version_range"),
     "neo_min_version" to prop("neo_min_version"),
     "minecraft_version_range" to prop("minecraft_version_range"),

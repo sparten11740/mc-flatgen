@@ -4,7 +4,7 @@
 // (docs/backlog/20-release-v1.md). Flatgen is a client mod, so a server must load its jar and otherwise be
 // unaffected. Each node's jar in build/libs boots on the loader version its node is built with and on the oldest one
 // its metadata accepts (neo_min_version, forge_min_version, fabric_loader_min_version), 1.20.1's Forge jar on
-// NeoForge 47.1 too (boot_neoforge_version), and a Fabric jar accepting older game releases than its own on the oldest
+// NeoForge 47.1 too (boot_neoforge_version), and a Fabric jar spanning game releases on the other end of its range
 // (boot_minecraft_version). A boot holds when the server lists Flatgen among its mods, logs no error naming it,
 // finishes starting and stops cleanly when told to.
 //
@@ -64,7 +64,7 @@ function fabricServer(minecraft, loader) {
 
 // Each loader's servers a node's jar boots on, by the version each is named for: the loader version it is built with
 // and the oldest it accepts, for 1.20.1's Forge jar NeoForge 47.1 too, which still called itself Forge, and for a
-// Fabric jar accepting older game releases than its own the oldest of them.
+// Fabric jar spanning game releases the other end of its range.
 const SERVERS = {
   neoforge: (node) => [node.neo_version, node.neo_min_version]
     .map((version) => ({ version, server: installedServer(NEOFORGED_MAVEN, "net/neoforged/neoforge", version) })),
