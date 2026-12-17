@@ -119,7 +119,7 @@ public abstract class FlatgenScreen extends GameScreen {
         widgets = new WidgetGroup(areas);
         pressed = false;
         keyboard = false;
-        focused().ifPresent(control -> control.keyboard(true));
+        focusControl();
     }
 
     @Override
@@ -145,6 +145,7 @@ public abstract class FlatgenScreen extends GameScreen {
         pressedButton = button;
         keyboard = widgets.takesKeyboard();
         widgets.keyboard(keyboard);
+        updateTextInput();
         return pressed;
     }
 
@@ -191,7 +192,11 @@ public abstract class FlatgenScreen extends GameScreen {
         if (focus.isPresent()) {
             moveFocus(Optional.empty());
         }
-        return widgets.scroll(x, y, vertical != 0 ? vertical : horizontal, modifiers());
+        boolean taken = widgets.scroll(x, y, vertical != 0 ? vertical : horizontal, modifiers());
+        if (keyboard) {
+            updateTextInput();
+        }
+        return taken;
     }
 
     /**
@@ -224,6 +229,7 @@ public abstract class FlatgenScreen extends GameScreen {
         if (keyboard && keyCode == InputConstants.KEY_ESCAPE) {
             keyboard = false;
             widgets.keyboard(false);
+            updateTextInput();
             return true;
         }
         if (keyboard && widgets.key(keyCode, modifiers())) {
@@ -269,7 +275,30 @@ public abstract class FlatgenScreen extends GameScreen {
         widgets.keyboard(false);
         focus = to;
         focus.ifPresent(place -> focused().flatMap(Widget::focusArea).ifPresent(areas.get(place.area())::reveal));
+        focusControl();
+    }
+
+    /** Gives the keyboard to the focused control after moving to it or laying it out again. */
+    private void focusControl() {
         focused().ifPresent(control -> control.keyboard(true));
+        updateTextInput();
+    }
+
+    /**
+     * From 26.3 SDL sends typed characters only while the game requests text input. Flatgen handles focus itself,
+     * so tell the game about fields reached by click or Tab. A screen laid out behind a popup must not take input.
+     */
+    private void updateTextInput() {
+        //? if >=26.3 {
+        /*if (minecraft.gui.screen() != this) {
+            return;
+        }
+        Optional<Rect> field = keyboard ? widgets.keyboardArea()
+                : focused().filter(Widget::takesKeyboard).flatMap(Widget::focusArea);
+        field.map(this::inGameGui).ifPresent(area -> minecraft.textInputManager()
+                .setTextInputArea(area.x(), area.y(), area.right(), area.bottom()));
+        minecraft.onTextInputFocusChange(this, field.isPresent());
+        *///?}
     }
 
     /**

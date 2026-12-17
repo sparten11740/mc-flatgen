@@ -86,3 +86,9 @@ Add layer on top adds a glass layer on top, cancelling adds nothing, and Undo ta
 2026-11-21: a picker ignores clicks for the first 400 ms after it opens, so that the second click of a double click on
 what opened it does not pick whatever card came to be under the mouse. Tried on 1.21.1 NeoForge: a click that opens the
 picker and a card clicked a tick later leave the picker open, the card clicked again a second later is picked.
+
+On 26.3 and newer, check search with the keyboard. Click the search field, type `diamond` and check that only
+diamond blocks and ores remain. Press Escape to leave the field, then Tab to focus it again. Backspace and type
+again, then pick the diamond block and check the layer. The same check applies to the biome picker with `desert`.
+Blockpilot's `type` sends characters directly, so it can pass even when SDL text input is off. When testing with
+Blockpilot, also check `SDL_TextInputActive` on the game window before and after the field takes focus.
