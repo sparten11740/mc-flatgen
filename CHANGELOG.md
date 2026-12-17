@@ -3,6 +3,11 @@
 What changed for players in each release, in a few lines a player reads. A release's notes on CurseForge and GitHub
 are its section here ([docs/release/releasing.md](docs/release/releasing.md)).
 
+## 1.6.0 (2026-12-17)
+
+- Added support for Minecraft 26.4 on Fabric and NeoForge. The Fabric jar also works on 26.4.1.
+- Fixed typing in block and biome searches and other text fields on Minecraft 26.3 and later.
+
 ## 1.5.0 (2026-12-12)
 
 - If another mod replaces Superflat terrain, Flatgen now asks whether to keep your layers for that world
