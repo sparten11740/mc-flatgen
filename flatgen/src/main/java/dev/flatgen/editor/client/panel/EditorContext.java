@@ -31,8 +31,11 @@ public interface EditorContext {
     /** The world a dimension's stack stands in. */
     World world(Dimension dimension);
 
-    /** Whether a data pack makes this dimension, so a stack Flatgen gives it does not take (F22). */
+    /** Whether a mod or data pack makes this dimension, or would without a flat stack in its place (F22). */
     boolean packDecides(Dimension dimension);
+
+    /** The name of the mod or data pack that makes this dimension, where it is known. */
+    Optional<Component> packMaking(Dimension dimension);
 
     /** Makes an edit, a step to undo. Every change, undo and redo too, clears the message. */
     void apply(Edit edit);

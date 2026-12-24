@@ -58,7 +58,8 @@ Optional stacks for the Nether and the End in the same editor, each with its own
 - End cities need End Highlands or Midlands ground at Y 60 or higher, so the End's first stack, flush with the arrival
   platform at Y 48 and in The End's biome, has none; a player after elytra makes the End taller in one of those biomes.
 - A data pack that makes the Nether or the End itself wins over the screen's generator in 1.21.1, so for such a
-  dimension the editor says a data pack makes it, in its tab's tooltip and in place of "Make flat".
+  dimension the editor names the mod or data pack that makes it; made flat, Flatgen's world pack (F34) hides that
+  pack's dimension file, for this world only.
 - The game calls a world with a Nether or End not its own "experimental" and asks once, when the world is created
   (loading it again does not ask); Flatgen leaves that question alone, as it leaves the Create World screen.
 
@@ -69,7 +70,8 @@ Optional stacks for the Nether and the End in the same editor, each with its own
   leaving the overworld alone and a dimension without a stack taking none (`EditorStateTest`); choosing a dimension no
   step (`HistoryTest`); the first stacks and giving and taking back a stack (`DimensionRulesTest`).
 - GameTest: a Nether stack generates its layers and biome; a world preset gives the Nether and the End their stacks
-  and keeps their types, and without stacks leaves them as the game makes them (`DimensionGameTests`).
+  and keeps their types, and without stacks leaves them as the game makes them; the last pack with a data file is the
+  one named for it; the world pack hides another pack's Nether and leaves its End (`DimensionGameTests`).
 - Dev client: through a Nether portal and back; into the End and out.
 
 ## Tried
@@ -94,3 +96,6 @@ asked to give it back rather than pressing Done, and the Water world template ke
 After the group's review, NeoForge: a world from a preset with a flat Nether had a fortress (`/locate` found it 316
 blocks away, built of nether bricks with blaze spawners) and a bastion; with a data pack's own `the_end.json` loaded,
 the End tab said a data pack makes it and offered no Make flat. Not tried: the narrator on the tabs.
+
+2026-12-24, on 26.3 and 1.20.1, both loaders: with Incendium the Nether tab named it, and made flat, the created world
+had the editor's Nether, also in new chunks after loading it again; so did the End over Nullscape on 26.3 NeoForge.

@@ -32,12 +32,14 @@ import dev.flatgen.facts.client.FactMarkers;
 import dev.flatgen.layers.client.ColumnWidget;
 import dev.flatgen.layers.client.LayerHolds;
 import dev.flatgen.mc.BlockUpdates;
+import dev.flatgen.mc.DataPacks;
 import dev.flatgen.mc.FlatSettings;
 import dev.flatgen.mc.Screens;
 import dev.flatgen.mc.WorldCreation;
 import dev.flatgen.options.InstalledOptions;
 import dev.flatgen.options.OptionSessions;
 import dev.flatgen.options.rules.WorldOption;
+import dev.flatgen.platform.ClientPlatform;
 import dev.flatgen.preset.rules.Dimension;
 import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.states.StatedWorlds;
@@ -46,6 +48,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
@@ -91,6 +94,8 @@ public final class EditorScreen extends FlatgenScreen {
     private final WorldCreationContext context;
     /** Each dimension's world, which its stack stands in. */
     private final Map<Dimension, World> worlds = new EnumMap<>(Dimension.class);
+    /** The name of the mod or data pack that makes a dimension, looked up once, as that opens every pack. */
+    private final Map<Dimension, Optional<Component>> makers = new EnumMap<>(Dimension.class);
     private final History history;
     /** The world options installed, read once as the editor opens. */
     private final List<WorldOption> worldOptions;
@@ -397,7 +402,15 @@ public final class EditorScreen extends FlatgenScreen {
 
         @Override
         public boolean packDecides(Dimension dimension) {
-            return WorldCreation.packDecides(context, dimension);
+            return WorldCreation.packDecides(context, dimension)
+                    || StatedWorlds.overrides(context, dimension) && packMaking(dimension).isPresent();
+        }
+
+        @Override
+        public Optional<Component> packMaking(Dimension dimension) {
+            return makers.computeIfAbsent(dimension, made -> DataPacks.makerOf(parent, made)
+                    .map(maker -> ClientPlatform.get().modOfPack(maker.pack(), maker.file())
+                            .<Component>map(Component::literal).orElse(maker.title())));
         }
 
         @Override

@@ -8,15 +8,20 @@ import dev.flatgen.preset.rules.Dimension;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * The data pack a world keeps its stated layers in (F34): its {@code pack.mcmeta} and each dimension's copy of its
- * biome, with the copy's place in every tag the biome is in. Its folder is named for a hash of the files, so changed
+ * biome, with the copy's place in every tag the biome is in. It also hides the files by which packs below it make the
+ * dimensions the player made flat (F22). Its folder is named for those dimensions and a hash of the files, so changed
  * files are a pack the game takes as new and reloads.
  */
 public final class StatePack {
@@ -24,16 +29,17 @@ public final class StatePack {
     public static final String DESCRIPTION = "Flatgen block layers";
     /** What the folder of such a pack is named from, so that an earlier one can be told and left out. */
     private static final String FOLDER_PREFIX = "flatgen-";
-    private static final String FILTER_SUFFIX = "superflat-";
-    private static final PackFiles.Filter OVERWORLD = new PackFiles.Filter(
-            "^minecraft$", "^dimension/overworld\\.json$");
+    /** What the folder's name has for each dimension whose own data file the pack hides from the packs below it. */
+    private static final Map<Dimension, String> OVERRIDE_MARKS = new EnumMap<>(Map.of(Dimension.OVERWORLD, "superflat",
+            Dimension.NETHER, "nether", Dimension.END, "end"));
     private static final String MCMETA = "pack.mcmeta";
     /** How the game names a pack in a folder of packs: by the folder, under this. */
     private static final String FOLDER_SOURCE = "file/";
     private static final int HASH_LENGTH = 12;
 
-    private static final Pattern NAME = Pattern.compile(FOLDER_PREFIX + "(?:" + FILTER_SUFFIX + ")?[0-9a-f]{"
-            + HASH_LENGTH + "}");
+    private static final Pattern NAME = Pattern.compile(FOLDER_PREFIX
+            + OVERRIDE_MARKS.values().stream().map(mark -> "(?:" + mark + "-)?").collect(Collectors.joining())
+            + "[0-9a-f]{" + HASH_LENGTH + "}");
 
     private StatePack() {
     }
@@ -92,23 +98,35 @@ public final class StatePack {
 
     /** The pack of these parts for a game of these pack formats. */
     public static Folder of(PackFiles.Formats formats, List<Part> parts) {
-        return of(formats, parts, false);
+        return of(formats, parts, Set.of());
     }
 
     /** Recognise an existing choice even after Minecraft reloads the packs and rebuilds the generator. */
-    public static boolean filtersOverworld(String id) {
-        return isPackId(id) && id.startsWith(FOLDER_SOURCE + FOLDER_PREFIX + FILTER_SUFFIX);
+    public static boolean overrides(String id, Dimension dimension) {
+        return isPackId(id) && List.of(id.split("-")).contains(OVERRIDE_MARKS.get(dimension));
     }
 
-    /** One pack for the whole world, even when the Overworld filter is all it needs. */
-    public static Folder of(PackFiles.Formats formats, List<Part> parts, boolean filter) {
+    /** One pack for the whole world, even when hiding other packs' dimensions is all it needs. */
+    public static Folder of(PackFiles.Formats formats, List<Part> parts, Set<Dimension> overridden) {
+        List<Dimension> hidden = Arrays.stream(Dimension.values()).filter(overridden::contains).toList();
         Map<String, String> files = new TreeMap<>();
-        files.put(MCMETA, PackFiles.dataMcmeta(formats, DESCRIPTION, filter ? List.of(OVERWORLD) : List.of()));
+        files.put(MCMETA, PackFiles.dataMcmeta(formats, DESCRIPTION, hidden.stream().map(StatePack::hiding).toList()));
         Map<String, JsonArray> tags = new TreeMap<>();
         parts.forEach(part -> addPart(files, tags, part));
         tags.forEach((tag, values) -> files.put(PackFiles.path("tags/worldgen/biome", tag),
                 JsonFields.PRETTY.toJson(tag(values))));
-        return new Folder(FOLDER_PREFIX + (filter ? FILTER_SUFFIX : "") + hash(files), files);
+        return new Folder(FOLDER_PREFIX + hidden.stream().map(dimension -> OVERRIDE_MARKS.get(dimension) + "-")
+                .collect(Collectors.joining()) + hash(files), files);
+    }
+
+    /** Hides the data file by which a pack makes this dimension. */
+    private static PackFiles.Filter hiding(Dimension dimension) {
+        String file = switch (dimension) {
+            case OVERWORLD -> "overworld";
+            case NETHER -> "the_nether";
+            case END -> "the_end";
+        };
+        return new PackFiles.Filter("^minecraft$", "^dimension/" + file + "\\.json$");
     }
 
     private static void addPart(Map<String, String> files, Map<String, JsonArray> tags, Part part) {

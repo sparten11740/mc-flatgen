@@ -27,7 +27,8 @@ import net.minecraft.core.RegistryAccess;
  * included; with "start on Superflat" on, such a screen opens with Superflat chosen. When a world type Flatgen edits
  * is left for one it does not, the game rules Flatgen's options set go back to their defaults. A world being
  * re-created is left as it is. It only listens to the screen, through the public methods of its state; the screen
- * changes only as the game reloads the world's data packs for stated layers (F34).
+ * changes only as the game reloads the world's data packs for stated layers (F34) or a dimension in place of another
+ * pack's (F22).
  */
 public final class DefaultPresets {
     /**

@@ -38,9 +38,10 @@ Open Flatgen with **Create World → World Type: Superflat → Customize**.
 
 If something else controls the Overworld terrain, **Done** and **Create world** let you choose between
 **Use my layers** and **Skip my layers**. Skipping keeps the other terrain and the game's structure setting.
-Your Nether, End and game rule choices still apply. The choice applies only to this world.
+Your Nether, End and game rule choices still apply. The choice applies only to this world. A Nether or End you make
+flat replaces the one of another mod or data pack.
 
-Worlds made with Flatgen open without the mod installed. If you choose **Use my layers** to resolve a conflict,
+Worlds made with Flatgen open without the mod installed. If your layers replace another mod's or data pack's,
 keep the included Flatgen data pack enabled so new terrain continues to match your layers.
 When using advanced block states, such as changing the orientation of a layer of stairs or waterlogged slabs, the world
 carries a small data pack of its own. The game will ask about experimental settings in that case when you create or open

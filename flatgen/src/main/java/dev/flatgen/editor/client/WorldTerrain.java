@@ -27,7 +27,7 @@ public final class WorldTerrain {
             Consumer<CreateWorldScreen> then) {
         var context = WorldCreation.context(screen);
         if (!WorldCreation.packDecides(context, Dimension.OVERWORLD)) {
-            apply(screen, preset, options, StatedWorlds.filtersOverworld(context), then);
+            apply(screen, preset, options, StatedWorlds.overrides(context, Dimension.OVERWORLD), then);
             return;
         }
         Screens.show(new QuestionScreen(from, Icon.FLATGEN, Component.translatable("flatgen.conflict.title"),

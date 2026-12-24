@@ -3,29 +3,50 @@ package dev.flatgen.gametest;
 import static dev.flatgen.gametest.FlatgenTests.check;
 
 import com.google.gson.JsonParser;
+import dev.flatgen.mc.DataPacks;
 import dev.flatgen.mc.Exports;
 import dev.flatgen.mc.FlatSettings;
 import dev.flatgen.mc.WorldTypes;
 import dev.flatgen.options.PresetAtDone;
+import dev.flatgen.packs.PackFolders;
+import dev.flatgen.packs.rules.PackFiles;
 import dev.flatgen.preset.rules.Dimension;
 import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.preset.rules.MissingIds;
 import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.preset.rules.Stack;
+import dev.flatgen.states.rules.StatePack;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
+//? if >=1.21 {
+import net.minecraft.server.packs.PackLocationInfo;
+//?}
 
 /** The Nether's and the End's own stacks (F22): their settings generate their layers, and a world preset keeps them. */
 final class DimensionGameTests {
@@ -50,6 +71,9 @@ final class DimensionGameTests {
         tests.put("giving a flat Nether back puts its world type's generator back",
                 DimensionGameTests::givingBackAfterDone);
         tests.put("parts the Nether and the End lack in this game are found", DimensionGameTests::missingIdsInStacks);
+        tests.put("the last pack with a data file is the one found to hold it", DimensionGameTests::holderIsLast);
+        tests.put("Flatgen's world pack hides another pack's Nether from the game and leaves its End",
+                DimensionGameTests::packHidesTheNether);
         return tests;
     }
 
@@ -97,6 +121,55 @@ final class DimensionGameTests {
         MissingIds missing = FlatSettings.missingIds(modded, helper.getLevel().registryAccess());
         check(missing.blocks().equals(List.of("nomod:ash")), "missing blocks were " + missing.blocks());
         check(missing.biomes().equals(List.of("nomod:ash_wastes")), "missing biomes were " + missing.biomes());
+    }
+
+    private static void packHidesTheNether(GameTestHelper helper) {
+        Map<String, String> other = Map.of(
+                "pack.mcmeta", PackFiles.dataMcmeta(DataPacks.packFormats(), "Other", List.of()),
+                "data/minecraft/dimension/the_nether.json", "{}", "data/minecraft/dimension/the_end.json", "{}");
+        StatePack.Folder flatgen = StatePack.of(DataPacks.packFormats(), List.of(), Set.of(Dimension.NETHER));
+        try {
+            Path folder = Files.createTempDirectory("flatgen-packs");
+            try (PackResources below = pack(folder, "other", other);
+                    PackResources above = pack(folder, flatgen.name(), flatgen.files());
+                    MultiPackResourceManager game = new MultiPackResourceManager(PackType.SERVER_DATA,
+                            List.of(below, above))) {
+                var found = FileToIdConverter.json("dimension").listMatchingResources(game).keySet();
+                check(found.equals(Set.of(ResourceLocation.tryParse("minecraft:dimension/the_end.json"))),
+                        "of the other pack's Nether and End the game finds " + found);
+            } finally {
+                PackFolders.delete(folder, name -> true);
+                Files.deleteIfExists(folder);
+            }
+        } catch (IOException failed) {
+            throw new UncheckedIOException(failed);
+        }
+    }
+
+    /** A data pack of this name and these files, by path, written into this folder of packs. */
+    private static PackResources pack(Path packs, String name, Map<String, String> files) throws IOException {
+        PackFolders.replace(packs, name::equals, name, files);
+        Path folder = packs.resolve(name);
+        //? if >=1.21 {
+        return new PathPackResources(new PackLocationInfo(name, Component.literal(name), PackSource.WORLD,
+                Optional.empty()), folder);
+        //?} else {
+        /*return new PathPackResources(name, folder, false);
+        *///?}
+    }
+
+    /** The game's own pack and the fixture's both have the tag of the World tab's world types. */
+    private static void holderIsLast(GameTestHelper helper) {
+        PackRepository packs = helper.getLevel().getServer().getPackRepository();
+        String fixture = holder(packs, "flatgen_fixture:worldgen/world_preset/end_sea.json").orElse("none");
+        String both = holder(packs, "minecraft:tags/worldgen/world_preset/normal.json").orElse("none");
+        check(!fixture.equals("none") && !fixture.equals("vanilla"), "the fixture's file is held by " + fixture);
+        check(both.equals(fixture), "the file both have is held by " + both + ", not " + fixture);
+        check(holder(packs, "flatgen_fixture:none.json").isEmpty(), "a file no pack has is held by one");
+    }
+
+    private static Optional<String> holder(PackRepository packs, String file) {
+        return DataPacks.holderOf(packs, ResourceLocation.tryParse(file)).map(DataPacks.Holder::pack);
     }
 
     private static Map<ResourceKey<LevelStem>, LevelStem> dimensions(Preset preset,

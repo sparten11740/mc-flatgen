@@ -24,8 +24,8 @@ import net.minecraft.network.chat.Component;
 /**
  * The Nether's or the End's own controls (F22): for one the game makes, the dimension as the game makes it and a button
  * that makes it flat with a first stack; for a flat one, a button that gives it back to the game at once, Undo bringing
- * the layers back. When a data pack makes the dimension, it says so in place of making it flat, as the pack's dimension
- * would win.
+ * the layers back. When a mod or data pack makes the dimension, it says which, and making it flat puts the player's
+ * layers in its place.
  */
 public final class DimensionPanel implements EditorPanel {
     /** How large the empty state's picture of the dimension as the game makes it is, in GUI pixels. */
@@ -46,8 +46,8 @@ public final class DimensionPanel implements EditorPanel {
 
     /**
      * For a dimension the game makes, the dimension as the game makes it in the world's place, and in the layers'
-     * place what that means and the button that makes it flat; for one a data pack makes, that the pack makes it; for
-     * a flat one, giving it back on a box of the aside.
+     * place what that means and the button that makes it flat; for one a mod or data pack makes, only the latter; for a
+     * flat one, giving it back on a box of the aside.
      */
     @Override
     public void layOut(EditorContext editor, EditorLayout layout) {
@@ -56,27 +56,31 @@ public final class DimensionPanel implements EditorPanel {
             layout.buttonBox(Icon.own(DimensionPictures.rough(dimension)),
                     Component.translatable("flatgen.dimension.give_back"),
                     () -> editor.apply(new SetStack(Optional.empty())),
-                    () -> List.of(Component.translatable("flatgen.dimension.give_back_tip")));
+                    () -> List.of(Component.translatable(editor.packDecides(dimension)
+                            ? "flatgen.dimension.give_back_pack_tip" : "flatgen.dimension.give_back_tip")));
             return;
         }
         Rect area = layout.area(EditorRegion.LAYERS);
-        if (editor.packDecides(dimension)) {
-            layout.add(EditorRegion.LAYERS, packState(area));
-            return;
+        if (!editor.packDecides(dimension)) {
+            Rect world = layout.area(EditorRegion.WORLD);
+            layout.add(EditorRegion.WORLD, List.of(new GameMadePicture(dimension, world), Chip.inCorner(
+                    DimensionPictures.of(dimension), () -> Component.translatable("flatgen.dimension.game_made"),
+                    world)));
         }
-        Rect world = layout.area(EditorRegion.WORLD);
-        layout.add(EditorRegion.WORLD, List.of(new GameMadePicture(dimension, world), Chip.inCorner(
-                DimensionPictures.of(dimension), () -> Component.translatable("flatgen.dimension.game_made"), world)));
         layout.add(EditorRegion.LAYERS, emptyState(editor, dimension, area));
     }
 
     /**
-     * In the middle of the layers' place: the dimension as the game makes it, large, that the game makes it, and making
-     * it flat.
+     * In the middle of the layers' place: the dimension as the game makes it, large, or a data pack's picture, who
+     * makes it, and making it flat, in place of a mod's or data pack's too.
      */
     private static List<Widget> emptyState(EditorContext editor, Dimension dimension, Rect area) {
+        boolean packs = editor.packDecides(dimension);
         int top = area.y() + (area.height() - EMPTY_STATE_HEIGHT) / 2;
-        Component name = DimensionPictures.name(dimension);
+        Component title = packs ? DimensionTabs.overriding(editor, dimension)
+                : Component.translatable("flatgen.dimension.game_made_title", DimensionPictures.name(dimension));
+        Component tip = packs ? DimensionTabs.undoing(editor, dimension)
+                : Component.translatable("flatgen.dimension.make_flat_tip");
         Rect line = new Rect(area.x(), top + GAME_MADE_PICTURE + 2 * SPACING + TextStyle.TITLE.lineHeight(),
                 area.width(), TextStyle.BODY.lineHeight());
         int buttonWidth = TextButton.width(Icon.own(DimensionPictures.flat(dimension)),
@@ -86,30 +90,19 @@ public final class DimensionPanel implements EditorPanel {
         Rect picture = new Rect(area.x() + (area.width() - GAME_MADE_PICTURE) / 2, top, GAME_MADE_PICTURE,
                 GAME_MADE_PICTURE);
         return List.of(new Surface(Look.PANEL, area),
-                new Surface(Icon.ownSprite(DimensionPictures.rough(dimension)), picture),
-                new Caption(() -> Component.translatable("flatgen.dimension.game_made_title", name), new Rect(area.x(),
-                        picture.bottom() + SPACING, area.width(), TextStyle.TITLE.lineHeight()), TextStyle.TITLE,
-                        Look.TEXT, true),
-                new Caption(() -> Component.translatable("flatgen.dimension.make_flat_tip"), line, TextStyle.BODY,
-                        Look.MUTED, true),
+                packs ? packPicture(picture) : new Surface(Icon.ownSprite(DimensionPictures.rough(dimension)), picture),
+                new Caption(() -> title, new Rect(area.x(), picture.bottom() + SPACING, area.width(),
+                        TextStyle.TITLE.lineHeight()), TextStyle.TITLE, Look.TEXT, true),
+                new Caption(() -> tip, line, TextStyle.BODY, Look.MUTED, true),
                 new TextButton(Icon.own(DimensionPictures.flat(dimension)), () -> makeFlatName(dimension), button,
                         () -> makeFlat(editor, dimension), () -> true, () -> List.of(makeFlatName(dimension)))
                         .kind(Look.ButtonKind.VIVID));
     }
 
-    /** In the middle of the layers' place: a data pack's picture, and that the pack makes this dimension. */
-    private static List<Widget> packState(Rect area) {
-        int top = area.y() + (area.height() - Icon.SIZE - SPACING - TextStyle.TITLE.lineHeight()) / 2;
-        return List.of(new Surface(Look.PANEL, area), picture(Icon.DATAPACK, area, top),
-                new Caption(() -> Component.translatable("flatgen.dimension.pack_decides"), new Rect(area.x(),
-                        top + Icon.SIZE + SPACING, area.width(), TextStyle.TITLE.lineHeight()), TextStyle.TITLE,
-                        Look.TEXT, true));
-    }
-
-    /** A picture in the middle of an area's width, its top here. */
-    private static Widget picture(Icon icon, Rect area, int top) {
-        return new Label(icon, Component.empty(), new Rect(area.x() + (area.width() - Icon.SIZE) / 2, top, Icon.SIZE,
-                Icon.SIZE));
+    /** A data pack's picture at the bottom of the place for the dimension's. */
+    private static Widget packPicture(Rect place) {
+        return new Label(Icon.DATAPACK, Component.empty(), new Rect(place.x() + (place.width() - Icon.SIZE) / 2,
+                place.bottom() - Icon.SIZE, Icon.SIZE, Icon.SIZE));
     }
 
     /** Gives the dimension its first stack. */

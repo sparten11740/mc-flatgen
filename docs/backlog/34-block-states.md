@@ -79,8 +79,8 @@ owner was away.
 - **Game's editor.** With states, Advanced's Game's editor button asks first, "Open the game's editor?": "You're using
   advanced block states. Editing and saving your preset in the game's editor will undo those changes." (Open it anyway,
   Stay in Flatgen). The game's editor shows those rows' blocks as they come, and its Done gives the world layers without
-  states, so Flatgen then takes the pack out, as leaving Superflat does; its Cancel changes nothing, and saved presets
-  keep their states.
+  states, so Flatgen then takes the pack out, as leaving Superflat does, or keeps only its overrides of other packs'
+  dimensions (F22); its Cancel changes nothing, and saved presets keep their states.
 - **Exports.** The datapack export carries the copy biomes; server lines cannot, so they give the blocks as they are by
   default and say so.
 - **Known limits.** Structures take the ground's height without stated rows on top, so a village may stand a stated

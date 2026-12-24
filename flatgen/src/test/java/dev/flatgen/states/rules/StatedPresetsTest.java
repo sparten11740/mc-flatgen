@@ -10,6 +10,7 @@ import dev.flatgen.preset.rules.TestPresets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** A preset with stated layers as the world's settings keep it, and back from what its copies read back as. */
@@ -22,6 +23,16 @@ class StatedPresetsTest {
                     new Layer("minecraft:netherrack", 3)), "minecraft:nether_wastes")))
             .withStack(Dimension.END, Optional.of(new Stack(List.of(new Layer("minecraft:snow", 1,
                     Map.of("layers", "8"))), "minecraft:the_end")));
+
+    @Test
+    void overridesAPacksNetherAndEndOnlyWhereThePresetMakesThemFlat() {
+        Preset netherFlat = TestPresets.TALL_FLAT.withStack(Dimension.END, Optional.empty()).withStack(Dimension.NETHER,
+                Optional.of(new Stack(List.of(new Layer("minecraft:netherrack", 3)), "minecraft:nether_wastes")));
+        assertEquals(Set.of(Dimension.NETHER), StatedPresets.overridden(netherFlat, false, dimension -> true));
+        assertEquals(Set.of(Dimension.OVERWORLD, Dimension.NETHER),
+                StatedPresets.overridden(netherFlat, true, dimension -> true));
+        assertEquals(Set.of(), StatedPresets.overridden(netherFlat, false, dimension -> dimension == Dimension.END));
+    }
 
     @Test
     void skippingTheOverworldLeavesItsTerrainAndStructuresAloneButKeepsOtherChoices() {

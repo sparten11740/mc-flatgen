@@ -4,10 +4,13 @@ import dev.flatgen.preset.rules.Dimension;
 import dev.flatgen.preset.rules.Layer;
 import dev.flatgen.preset.rules.Preset;
 import dev.flatgen.preset.rules.Stack;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * A preset as a world's superflat settings keep it once the world's data pack holds its stated layers (F34), and the
@@ -39,6 +42,23 @@ public final class StatedPresets {
                 .map(layer -> new Layer(layer.block(), layer.height())).toList();
         return chosen.withLayers(fallback).withBiome(previous.biome()).withStructureSets(Optional.empty())
                 .withDecorations(previous.decorations(), previous.lakes());
+    }
+
+    /**
+     * The dimensions whose layers must win over a mod or data pack that makes the dimension itself: the Overworld when
+     * the player chose so, the Nether and the End whenever the preset makes them flat.
+     *
+     * @param overworld whether the player's layers win in the Overworld
+     * @param packMakes whether a pack makes a dimension, or would without Flatgen's override
+     */
+    public static Set<Dimension> overridden(Preset preset, boolean overworld, Predicate<Dimension> packMakes) {
+        Set<Dimension> overridden = EnumSet.noneOf(Dimension.class);
+        if (overworld) {
+            overridden.add(Dimension.OVERWORLD);
+        }
+        Dimension.OTHERS.stream().filter(dimension -> preset.stack(dimension).isPresent()).filter(packMakes)
+                .forEach(overridden::add);
+        return overridden;
     }
 
     /** The preset as the world keeps it. */

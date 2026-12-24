@@ -47,17 +47,38 @@ public final class DimensionTabs {
                 () -> tooltip(editor, dimension));
     }
 
-    /** A tab's tooltip: the dimension's name, then whether it is flat, made by a data pack or as the game makes it. */
+    /**
+     * A tab's tooltip: the dimension's name, then whether it is flat or as the game makes it, or which mod or data pack
+     * overrides it; a flat one also says whose settings it undoes.
+     */
     private static List<Component> tooltip(EditorContext editor, Dimension dimension) {
-        return List.of(DimensionPictures.name(dimension), Component.translatable(stateKey(editor, dimension)));
+        Component name = DimensionPictures.name(dimension);
+        boolean flat = hasOwnStack(editor, dimension);
+        boolean packs = dimension != Dimension.OVERWORLD && editor.packDecides(dimension);
+        if (!flat) {
+            return List.of(name, packs ? overriding(editor, dimension)
+                    : Component.translatable("flatgen.dimension.game_made"));
+        }
+        Component layers = Component.translatable("flatgen.dimension.flat");
+        return editor.packMaking(dimension).filter(pack -> packs)
+                .map(pack -> List.<Component>of(name, layers,
+                        Component.translatable("flatgen.dimension.pack_undone", pack)))
+                .orElseGet(() -> List.of(name, layers));
     }
 
-    /** The words for a dimension's state on its tab, as a translation key. */
-    private static String stateKey(EditorContext editor, Dimension dimension) {
-        if (dimension != Dimension.OVERWORLD && editor.packDecides(dimension)) {
-            return "flatgen.dimension.pack_decides";
-        }
-        return hasOwnStack(editor, dimension) ? "flatgen.dimension.flat" : "flatgen.dimension.game_made";
+    /** That a mod or data pack overrides this dimension, by its name where it is known. */
+    static Component overriding(EditorContext editor, Dimension dimension) {
+        Component name = DimensionPictures.name(dimension);
+        return editor.packMaking(dimension)
+                .map(pack -> Component.translatable("flatgen.dimension.pack_name", pack, name))
+                .orElseGet(() -> Component.translatable("flatgen.dimension.pack_decides", name));
+    }
+
+    /** That making this dimension flat undoes what the mod or data pack overriding it set. */
+    static Component undoing(EditorContext editor, Dimension dimension) {
+        return editor.packMaking(dimension)
+                .map(pack -> Component.translatable("flatgen.dimension.pack_undo", pack))
+                .orElseGet(() -> Component.translatable("flatgen.dimension.pack_undo_unnamed"));
     }
 
     /** Whether the Nether or End has a stack of its own; the overworld always has, and wears no badge for it. */

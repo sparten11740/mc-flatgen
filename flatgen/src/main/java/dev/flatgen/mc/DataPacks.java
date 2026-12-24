@@ -1,6 +1,7 @@
 package dev.flatgen.mc;
 
 import dev.flatgen.packs.rules.PackFiles;
+import dev.flatgen.preset.rules.Dimension;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +11,12 @@ import net.minecraft.SharedConstants;
 import net.minecraft.WorldVersion;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
 //? if >=1.21.11 {
 /*import net.minecraft.server.packs.metadata.pack.PackFormat;
@@ -48,6 +54,40 @@ public final class DataPacks {
         return Optional.ofNullable(screen.getDataPackSelectionSettings(
                 WorldCreation.context(screen).dataConfiguration()))
                 .map(selection -> new CreationPacks(screen, selection.getFirst(), selection.getSecond()));
+    }
+
+    /**
+     * The pack whose copy of a data file the game uses.
+     *
+     * @param pack  its id as opened, which for a mod's pack each loader gives its own way
+     * @param title how the Data Packs screen names it
+     * @param file  the file's path in it, as {@code data/minecraft/dimension/the_nether.json}
+     */
+    public record Holder(String pack, Component title, String file) {
+    }
+
+    /** The mod or data pack that makes this dimension of the world on the screen, where one is found. */
+    public static Optional<Holder> makerOf(CreateWorldScreen screen, Dimension dimension) {
+        ResourceLocation file = FileToIdConverter.json("dimension")
+                .idToFile(WorldTypes.stemKey(dimension).location());
+        return creationPacks(screen).flatMap(packs -> holderOf(packs.repository, file));
+    }
+
+    /** The selected pack whose copy of this data file the game uses: the last one that has it. */
+    public static Optional<Holder> holderOf(PackRepository repository, ResourceLocation file) {
+        String path = "data/" + file.getNamespace() + "/" + file.getPath();
+        Optional<Holder> holder = Optional.empty();
+        for (PackResources opened : repository.openAllSelected()) {
+            try (PackResources pack = opened) {
+                if (pack.getResource(PackType.SERVER_DATA, file) != null) {
+                    String id = pack.packId();
+                    Component title = Optional.ofNullable(repository.getPack(id)).map(Pack::getTitle)
+                            .orElseGet(() -> Component.literal(id));
+                    holder = Optional.of(new Holder(id, title, path));
+                }
+            }
+        }
+        return holder;
     }
 
     /**

@@ -31,13 +31,12 @@ import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.levelgen.FlatLevelSource;
 
 /**
- * Stated layers (F34) on the Create World screen: Done gives the world the data pack that keeps them, has the game
- * reload its data packs, and applies the preset as the world keeps it once the pack is in; reopening the editor reads
- * them back from the pack's copies. Should the pack go, as the Data Packs screen can take it out, the preset applies
- * again with its blocks as they are by default.
+ * Stated layers (F34) and flat dimensions in place of another pack's (F22) on the Create World screen: Done gives the
+ * world the data pack that keeps them, has the game reload its data packs, and applies the preset as the world keeps it
+ * once the pack is in; reopening the editor reads stated layers back from the pack's copies. Should the pack go, as the
+ * Data Packs screen can take it out, a preset with stated layers applies again with its blocks as they are by default.
  */
 public final class StatedWorlds {
     /** Each screen's preset waiting for the world's data packs to be as it needs. */
@@ -48,6 +47,8 @@ public final class StatedWorlds {
     private static final Map<CreateWorldScreen, Consumer<CreateWorldScreen>> SETTLED = new WeakHashMap<>();
     /** The screens taking Flatgen's pack out, until the world's data packs come back without it. */
     private static final Set<CreateWorldScreen> REMOVING = Collections.newSetFromMap(new WeakHashMap<>());
+    /** The pack that only overrides dimensions each screen has asked for, until the world has it. */
+    private static final Map<CreateWorldScreen, String> FITTING = new WeakHashMap<>();
     /** The screens listened to, each once. */
     private static final Set<CreateWorldScreen> FOLLOWED = Collections.newSetFromMap(new WeakHashMap<>());
     private static final String LEFT_OUT = "The game did not take Flatgen's world data pack";
@@ -59,32 +60,35 @@ public final class StatedWorlds {
     /**
      * A preset applied to the world on a screen.
      *
-     * @param pack      the id required for stated layers or terrain filtering, empty to remove Flatgen's pack
+     * @param pack      the id required for stated layers or overridden dimensions, empty to remove Flatgen's pack
      * @param preset    the preset as the player made it
      * @param installed the world options installed
      */
     private record Applied(Optional<String> pack, Preset preset, List<WorldOption> installed) {
     }
 
-    /** Whether this world already keeps its own Overworld layers through Flatgen's pack. */
-    public static boolean filtersOverworld(WorldCreationContext context) {
-        return WorldPack.in(context).filter(StatePack::filtersOverworld).isPresent();
+    /** Whether this world already keeps its own layers in this dimension over another pack's, by Flatgen's pack. */
+    public static boolean overrides(WorldCreationContext context, Dimension dimension) {
+        return WorldPack.in(context).filter(pack -> StatePack.overrides(pack, dimension)).isPresent();
     }
 
     /**
-     * Applies the preset and, once the game has loaded any pack needed for block states or the Overworld, runs
+     * Applies the preset and, once the game has loaded any pack needed for block states or overridden dimensions, runs
      * {@code then}. A failed reload never starts the world.
      *
+     * @param overworld whether the preset's layers win over another pack's Overworld
      * @return whether the game takes care of showing the Create World screen during a reload
      */
     public static boolean apply(CreateWorldScreen screen, Preset given, HolderLookup.Provider registries,
-            List<WorldOption> installed, boolean filter, Consumer<CreateWorldScreen> then) {
+            List<WorldOption> installed, boolean overworld, Consumer<CreateWorldScreen> then) {
         forget(screen);
         SETTLED.put(screen, then);
         Preset preset = StatedPresets.kept(given, BlockStates::properties);
         PresetAtDone.apply(screen, preset, registries, installed);
         WorldCreationContext context = WorldCreation.context(screen);
-        if (!preset.hasStates() && !filter) {
+        Set<Dimension> overridden = StatedPresets.overridden(preset, overworld, dimension ->
+                WorldCreation.packDecides(context, dimension) || overrides(context, dimension));
+        if (!preset.hasStates() && overridden.isEmpty()) {
             Applied plain = new Applied(Optional.empty(), preset, installed);
             if (isIn(context, plain)) {
                 settle(screen);
@@ -92,11 +96,14 @@ public final class StatedWorlds {
             }
             return await(screen, plain, () -> removePack(screen));
         }
-        StatePack.Folder pack = StatePack.of(DataPacks.packFormats(), StateBiomes.parts(preset, registries), filter);
+        StatePack.Folder pack = StatePack.of(DataPacks.packFormats(), StateBiomes.parts(preset, registries),
+                overridden);
         Applied applied = new Applied(Optional.of(pack.id()), preset, installed);
         if (isIn(context, applied)) {
-            if (filter && WorldCreation.packDecides(context, Dimension.OVERWORLD)) {
-                return await(screen, applied, () -> WorldPack.prioritize(screen, pack.id(), () -> blocked(screen)));
+            Optional<Dimension> losing = losing(context, pack.id());
+            if (losing.isPresent()) {
+                return await(screen, applied, () -> WorldPack.prioritize(screen, pack.id(),
+                        () -> blocked(screen, losing.get())));
             }
             keep(screen, applied, registries);
             return false;
@@ -117,15 +124,18 @@ public final class StatedWorlds {
     }
 
     /**
-     * A screen has opened: a Create World screen whose world already keeps stated layers with Flatgen's pack, as one
-     * re-creating such a world does, is followed, so that should the pack go its preset applies with its blocks as
-     * they are by default.
+     * A screen has opened: a Create World screen whose world already has Flatgen's pack, as one re-creating such a
+     * world does, is followed, so that the pack goes once nothing needs it and, should the pack of stated layers go,
+     * its preset applies with its blocks as they are by default.
      */
     public static void screenOpened(Screen screen) {
         if (!(screen instanceof CreateWorldScreen createWorld) || FOLLOWED.contains(createWorld)) {
             return;
         }
         WorldCreationContext context = WorldCreation.context(createWorld);
+        if (WorldPack.in(context).isPresent()) {
+            followOnce(createWorld);
+        }
         WorldPack.in(context).map(pack -> new Applied(Optional.of(pack),
                 read(FlatSettings.toPreset(context), context.worldgenLoadContext()), InstalledOptions.load()))
                 .filter(applied -> applied.preset().hasStates())
@@ -149,9 +159,10 @@ public final class StatedWorlds {
 
     /**
      * Takes Flatgen's pack out of the world's data packs, once while a removal is under way, as leaving Superflat and
-     * the world leaving its copies may both ask in the same change.
+     * the world leaving its copies may both ask in the same change. Following the screen tells when it is done.
      */
     private static void removePack(CreateWorldScreen screen) {
+        followOnce(screen);
         if (REMOVING.add(screen)) {
             WorldPack.remove(screen, () -> removalFailed(screen));
         }
@@ -181,6 +192,7 @@ public final class StatedWorlds {
         WAITING.remove(screen);
         KEPT.remove(screen);
         SETTLED.remove(screen);
+        FITTING.remove(screen);
     }
 
     private static void followOnce(CreateWorldScreen screen) {
@@ -191,13 +203,17 @@ public final class StatedWorlds {
 
     /**
      * Applies the waiting preset once the world's data packs are as it needs, and a kept one with its blocks as they
-     * are by default once Flatgen's pack is gone, as the world then has no copy of the biome; takes the pack out once
-     * the world no longer stands on its copies, as after the game's editor. Each after the screen's listeners have been
-     * told, as applying may add one.
+     * are by default once Flatgen's pack is gone, as the world then has no copy of the biome; fits the pack to the
+     * world once that no longer stands on its copies, as after the game's editor, or a dimension the pack overrides is
+     * no longer flat, as after another world type. Each after the screen's listeners have been told, as applying may
+     * add one.
      */
     private static void follow(CreateWorldScreen screen, WorldCreationContext context) {
         if (WorldPack.in(context).isEmpty()) {
             REMOVING.remove(screen);
+        }
+        if (FITTING.containsKey(screen) && WorldPack.has(context, FITTING.get(screen))) {
+            FITTING.remove(screen);
         }
         Applied waiting = WAITING.get(screen);
         if (waiting != null && isIn(context, waiting)) {
@@ -211,21 +227,37 @@ public final class StatedWorlds {
             ClientTasks.later(() -> packGone(screen, kept));
         } else if (kept != null && !onCopies(context)) {
             KEPT.remove(screen);
-            ClientTasks.later(() -> leftCopies(screen));
+            ClientTasks.later(() -> fitPack(screen));
+        } else if (kept == null && waiting == null && !overridden(context, false).isEmpty()) {
+            ClientTasks.later(() -> fitPack(screen));
         }
     }
 
-    /** Vanilla edits can drop the copied biomes while the Overworld still needs its filter. */
-    private static void leftCopies(CreateWorldScreen screen) {
+    /** The dimensions Flatgen's pack overrides that are flat on the screen, or those that no longer are. */
+    private static List<Dimension> overridden(WorldCreationContext context, boolean flat) {
+        return Arrays.stream(Dimension.values()).filter(dimension -> overrides(context, dimension)
+                && WorldCreation.flatSettings(context, dimension).isPresent() == flat).toList();
+    }
+
+    /**
+     * Has Flatgen's pack do no more than override the dimensions still flat, or takes it out when none is; not while a
+     * preset waits for its own pack or is kept with it, as the game may tell of a reload twice. The same pack is asked
+     * for once, until the next Done or world type.
+     */
+    private static void fitPack(CreateWorldScreen screen) {
         WorldCreationContext context = WorldCreation.context(screen);
-        if (REMOVING.contains(screen) || WorldPack.in(context).isEmpty()) {
+        if (WAITING.containsKey(screen) || KEPT.containsKey(screen) || REMOVING.contains(screen)
+                || WorldPack.in(context).isEmpty()) {
             return;
         }
-        if (filtersOverworld(context) && WorldCreation.overworldGenerator(context) instanceof FlatLevelSource) {
-            StatePack.Folder filter = StatePack.of(DataPacks.packFormats(), List.of(), true);
-            WorldPack.add(screen, filter, () -> blocked(screen));
-        } else {
+        List<Dimension> overridden = overridden(context, true);
+        if (overridden.isEmpty()) {
             removePack(screen);
+            return;
+        }
+        StatePack.Folder pack = StatePack.of(DataPacks.packFormats(), List.of(), Set.copyOf(overridden));
+        if (!WorldPack.has(context, pack.id()) && !pack.id().equals(FITTING.put(screen, pack.id()))) {
+            WorldPack.add(screen, pack, () -> blocked(screen, overridden.get(0)));
         }
     }
 
@@ -248,9 +280,9 @@ public final class StatedWorlds {
 
     /** Applies the preset as the world keeps it, the world's data packs being as it needs, then what waits for it. */
     private static void keep(CreateWorldScreen screen, Applied applied, HolderLookup.Provider registries) {
-        if (applied.pack().filter(StatePack::filtersOverworld).isPresent()
-                && WorldCreation.packDecides(WorldCreation.context(screen), Dimension.OVERWORLD)) {
-            blocked(screen);
+        Optional<Dimension> losing = applied.pack().flatMap(pack -> losing(WorldCreation.context(screen), pack));
+        if (losing.isPresent()) {
+            blocked(screen, losing.get());
             return;
         }
         PresetAtDone.apply(screen, StatedPresets.forTheWorld(applied.preset()), registries, applied.installed());
@@ -264,11 +296,25 @@ public final class StatedWorlds {
         return applied.pack().map(pack -> WorldPack.has(context, pack)).orElse(WorldPack.in(context).isEmpty());
     }
 
-    /** An enabled filter can still lose to a higher-priority override. Stop any pending direct creation. */
-    private static void blocked(CreateWorldScreen screen) {
-        failed(screen, "Another pack still controls the Overworld");
-        Screens.show(new AlertScreen(() -> Screens.show(screen), Component.translatable("flatgen.conflict.title"),
-                Component.translatable("flatgen.conflict.blocked")));
+    /** A dimension Flatgen's pack overrides that another pack, above it, still makes. */
+    private static Optional<Dimension> losing(WorldCreationContext context, String pack) {
+        return Arrays.stream(Dimension.values()).filter(dimension -> StatePack.overrides(pack, dimension)
+                && WorldCreation.packDecides(context, dimension)).findFirst();
+    }
+
+    /**
+     * An enabled override can still lose to a pack above it. Stop any pending direct creation, and say so once the game
+     * has shown the Create World screen, which it does after a reload.
+     */
+    private static void blocked(CreateWorldScreen screen, Dimension dimension) {
+        failed(screen, "Another pack still controls the dimension " + dimension.key());
+        String title = switch (dimension) {
+            case OVERWORLD -> "flatgen.conflict.title";
+            case NETHER -> "flatgen.dimension.nether";
+            case END -> "flatgen.dimension.end";
+        };
+        ClientTasks.later(() -> Screens.show(new AlertScreen(() -> Screens.show(screen), Component.translatable(title),
+                Component.translatable("flatgen.conflict.blocked"))));
     }
 
     /** The game kept the world's data packs as they were: the Create World screen shows, the preset as applied. */

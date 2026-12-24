@@ -28,9 +28,11 @@ class StatePackTest {
 
     @Test
     void filterAloneLeavesOnlyTheOverworldToTheEditor() {
-        StatePack.Folder pack = StatePack.of(new PackFiles.Formats(15, 15, 0), List.of(), true);
+        StatePack.Folder pack = StatePack.of(new PackFiles.Formats(15, 15, 0), List.of(),
+                Set.of(Dimension.OVERWORLD));
         assertTrue(StatePack.isPackId(pack.id()));
-        assertTrue(StatePack.filtersOverworld(pack.id()));
+        assertTrue(StatePack.overrides(pack.id(), Dimension.OVERWORLD));
+        assertTrue(pack.name().matches("flatgen-superflat-[0-9a-f]{12}"), pack.name());
         assertEquals(Set.of("pack.mcmeta"), pack.files().keySet());
         JsonObject metadata = json(pack.files().get("pack.mcmeta"));
         assertEquals(15, metadata.getAsJsonObject("pack").get("pack_format").getAsInt());
@@ -49,12 +51,25 @@ class StatePackTest {
     }
 
     @Test
+    void hidesEachOverriddenDimensionAndIsKnownByItsIdForIt() {
+        StatePack.Folder pack = StatePack.of(FORMATS, List.of(NETHER), Set.of(Dimension.END, Dimension.NETHER));
+        assertTrue(StatePack.isPackId(pack.id()), pack.id());
+        assertFalse(StatePack.overrides(pack.id(), Dimension.OVERWORLD));
+        assertTrue(StatePack.overrides(pack.id(), Dimension.NETHER));
+        assertTrue(StatePack.overrides(pack.id(), Dimension.END));
+        assertFalse(StatePack.overrides("file/my-nether-pack", Dimension.NETHER));
+        List<String> paths = json(pack.files().get("pack.mcmeta")).getAsJsonObject("filter").getAsJsonArray("block")
+                .asList().stream().map(rule -> rule.getAsJsonObject().get("path").getAsString()).toList();
+        assertEquals(List.of("^dimension/the_nether\\.json$", "^dimension/the_end\\.json$"), paths);
+    }
+
+    @Test
     void filteringKeepsBlockStatesAndChangesThePackIdForReload() {
         var formats = new PackFiles.Formats(97, 121, 0);
         var parts = List.of(OVERWORLD, NETHER);
         var original = StatePack.of(formats, parts);
-        var filtered = StatePack.of(formats, parts, true);
-        assertFalse(StatePack.filtersOverworld(original.id()));
+        var filtered = StatePack.of(formats, parts, Set.of(Dimension.OVERWORLD));
+        assertFalse(StatePack.overrides(original.id(), Dimension.OVERWORLD));
         assertFalse(json(original.files().get("pack.mcmeta")).has("filter"));
         assertNotEquals(original.id(), filtered.id());
         assertEquals(original.dataFiles(), filtered.dataFiles());
