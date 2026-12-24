@@ -3,6 +3,11 @@
 What changed for players in each release, in a few lines a player reads. A release's notes on CurseForge and GitHub
 are its section here ([docs/release/releasing.md](docs/release/releasing.md)).
 
+## 1.7.0 (2026-12-24)
+
+- If another mod or data pack changes the Nether or the End, Flatgen now names it and lets you make the dimension flat
+  anyway
+
 ## 1.6.0 (2026-12-17)
 
 - Added support for Minecraft 26.4 on Fabric and NeoForge. The Fabric jar also works on 26.4.1.
